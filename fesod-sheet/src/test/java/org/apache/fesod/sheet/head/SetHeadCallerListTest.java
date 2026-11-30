@@ -29,6 +29,9 @@ import org.apache.fesod.sheet.FesodSheet;
 import org.apache.fesod.sheet.support.ExcelTypeEnum;
 import org.apache.fesod.sheet.write.metadata.WriteSheet;
 import org.apache.fesod.sheet.write.metadata.WriteWorkbook;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -76,6 +79,13 @@ class SetHeadCallerListTest {
                 },
                 "an immutable short column is legal input, not a crash");
         Assertions.assertTrue(file.length() > 0, "the file was written");
+
+        // The copy still writes correct padded headers.
+        try (Workbook wb = WorkbookFactory.create(file)) {
+            Row header = wb.getSheetAt(0).getRow(0);
+            Assertions.assertEquals("h1", header.getCell(1).getStringCellValue());
+            Assertions.assertEquals("h1", wb.getSheetAt(0).getRow(1).getCell(1).getStringCellValue());
+        }
     }
 
     private void write(List<List<String>> head) throws Exception {

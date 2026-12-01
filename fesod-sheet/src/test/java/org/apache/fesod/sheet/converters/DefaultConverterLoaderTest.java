@@ -24,9 +24,13 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.MonthDay;
+import java.util.Calendar;
 import java.util.Map;
 import java.util.UUID;
 import org.apache.fesod.sheet.converters.ConverterKeyBuild.ConverterKey;
+import org.apache.fesod.sheet.converters.calendar.CalendarDateConverter;
+import org.apache.fesod.sheet.converters.calendar.CalendarNumberConverter;
+import org.apache.fesod.sheet.converters.calendar.CalendarStringConverter;
 import org.apache.fesod.sheet.converters.instant.InstantStringConverter;
 import org.apache.fesod.sheet.converters.localtime.LocalTimeDateConverter;
 import org.apache.fesod.sheet.converters.localtime.LocalTimeNumberConverter;
@@ -79,6 +83,24 @@ public class DefaultConverterLoaderTest {
         Assertions.assertInstanceOf(
                 LocalTimeStringConverter.class,
                 writeConverter.get(ConverterKeyBuild.buildKey(LocalTime.class, CellDataTypeEnum.STRING)));
+    }
+
+    @Test
+    void loadConvertersRegistersCalendarFamily() {
+        Map<ConverterKey, Converter<?>> allConverter = DefaultConverterLoader.loadAllConverter();
+        Assertions.assertInstanceOf(
+                CalendarNumberConverter.class,
+                allConverter.get(ConverterKeyBuild.buildKey(Calendar.class, CellDataTypeEnum.NUMBER)));
+        Assertions.assertInstanceOf(
+                CalendarStringConverter.class,
+                allConverter.get(ConverterKeyBuild.buildKey(Calendar.class, CellDataTypeEnum.STRING)));
+
+        Map<ConverterKey, Converter<?>> writeConverter = DefaultConverterLoader.loadDefaultWriteConverter();
+        Assertions.assertInstanceOf(
+                CalendarDateConverter.class, writeConverter.get(ConverterKeyBuild.buildKey(Calendar.class)));
+        Assertions.assertInstanceOf(
+                CalendarStringConverter.class,
+                writeConverter.get(ConverterKeyBuild.buildKey(Calendar.class, CellDataTypeEnum.STRING)));
     }
 
     @Test

@@ -580,7 +580,7 @@ class DateUtilsTest {
         DateUtils.isADateFormat((short) 100, "yyyy-MM-dd");
 
         Field f1 = ExcelDateFormatDetector.class.getDeclaredField("DATE_THREAD_LOCAL");
-        Field f2 = DateUtils.class.getDeclaredField("DATE_FORMAT_THREAD_LOCAL");
+        Field f2 = DateUtils.class.getDeclaredField("DATE_FORMAT_LOCALE_THREAD_LOCAL");
         Field f3 = DateUtils.class.getDeclaredField("DATE_TIME_FORMATTER_THREAD_LOCAL");
         f1.setAccessible(true);
         f2.setAccessible(true);
@@ -595,6 +595,27 @@ class DateUtilsTest {
         Assertions.assertNull(((ThreadLocal<?>) f1.get(null)).get());
         Assertions.assertNull(((ThreadLocal<?>) f2.get(null)).get());
         Assertions.assertNull(((ThreadLocal<?>) f3.get(null)).get());
+    }
+
+    @Test
+    void test_parseAndFormatDateWithLocale() throws Exception {
+        Date parsed = DateUtils.parseDate("30 März 2026", "dd MMMM yyyy", Locale.GERMAN);
+        Calendar parsedCalendar = Calendar.getInstance();
+        parsedCalendar.setTime(parsed);
+        Assertions.assertEquals(2026, parsedCalendar.get(Calendar.YEAR));
+        Assertions.assertEquals(Calendar.MARCH, parsedCalendar.get(Calendar.MONTH));
+        Assertions.assertEquals(30, parsedCalendar.get(Calendar.DAY_OF_MONTH));
+
+        Calendar value = Calendar.getInstance();
+        value.clear();
+        value.set(2026, Calendar.MARCH, 30);
+        Assertions.assertEquals("30 März 2026", DateUtils.format(value.getTime(), "dd MMMM yyyy", Locale.GERMAN));
+    }
+
+    @Test
+    void test_parseDateWithLocaleRejectsInvalidCalendarDate() {
+        Assertions.assertThrows(
+                ParseException.class, () -> DateUtils.parseDate("31 Februar 2026", "dd MMMM yyyy", Locale.GERMAN));
     }
 
     @Test

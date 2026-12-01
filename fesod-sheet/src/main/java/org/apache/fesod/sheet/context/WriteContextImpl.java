@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -27,7 +27,9 @@ package org.apache.fesod.sheet.context;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -542,6 +544,7 @@ public class WriteContextImpl implements WriteContext {
                 isOutputStreamEncrypt = doOutputStreamEncrypt07();
             } catch (Throwable t) {
                 throwable = recordFailure(throwable, t);
+                writeExcel = false;
             }
         }
         if (!isOutputStreamEncrypt) {
@@ -573,7 +576,16 @@ public class WriteContextImpl implements WriteContext {
             try {
                 doFileEncrypt07();
             } catch (Throwable t) {
-                throwable = recordFailure(throwable, t);
+                Throwable failure = t;
+                File file = writeWorkbookHolder.getFile();
+                try {
+                    Files.deleteIfExists(file.toPath());
+                } catch (IOException e) {
+                    failure =
+                            new ExcelGenerateException("Can not delete unencrypted file: " + file.getAbsolutePath(), t);
+                    failure.addSuppressed(e);
+                }
+                throwable = recordFailure(throwable, failure);
             }
         }
         try {
@@ -682,24 +694,16 @@ public class WriteContextImpl implements WriteContext {
             return false;
         }
         File tempXlsx = FileUtils.createTmpFile(UUID.randomUUID() + ".xlsx");
-        FileOutputStream tempFileOutputStream = new FileOutputStream(tempXlsx);
         try {
-            writeWorkbookHolder.getWorkbook().write(tempFileOutputStream);
-        } finally {
-            try {
-                writeWorkbookHolder.getWorkbook().close();
-                tempFileOutputStream.close();
-            } catch (Exception e) {
-                if (!tempXlsx.delete()) {
-                    throw new ExcelGenerateException("Can not delete temp File!");
-                }
-                throw e;
+            try (FileOutputStream tempFileOutputStream = new FileOutputStream(tempXlsx);
+                    Workbook workbook = writeWorkbookHolder.getWorkbook()) {
+                workbook.write(tempFileOutputStream);
             }
-        }
-        try (POIFSFileSystem fileSystem = openFileSystemAndEncrypt(tempXlsx)) {
-            fileSystem.writeFilesystem(writeWorkbookHolder.getOutputStream());
+            try (POIFSFileSystem fileSystem = openFileSystemAndEncrypt(tempXlsx)) {
+                fileSystem.writeFilesystem(writeWorkbookHolder.getOutputStream());
+            }
         } finally {
-            if (!tempXlsx.delete()) {
+            if (tempXlsx.exists() && !tempXlsx.delete()) {
                 throw new ExcelGenerateException("Can not delete temp File!");
             }
         }

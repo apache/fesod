@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -26,6 +26,7 @@
 package org.apache.fesod.sheet.analysis;
 
 import java.io.InputStream;
+import java.util.Collections;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -231,6 +232,13 @@ public class ExcelAnalyserImpl implements ExcelAnalyser {
                 readWorkbookHolder.getReadCache().destroy();
             }
         } catch (Throwable t) {
+            throwable = recordFailure(throwable, t);
+        }
+        try {
+            if (excelReadExecutor != null) {
+                excelReadExecutor.close();
+            }
+        } catch (Throwable t) {
             throwable = t;
         }
         try {
@@ -239,7 +247,7 @@ public class ExcelAnalyserImpl implements ExcelAnalyser {
                 ((XlsxReadWorkbookHolder) readWorkbookHolder).getOpcPackage().revert();
             }
         } catch (Throwable t) {
-            throwable = t;
+            throwable = recordFailure(throwable, t);
         }
         try {
             if ((readWorkbookHolder instanceof XlsReadWorkbookHolder)
@@ -249,7 +257,7 @@ public class ExcelAnalyserImpl implements ExcelAnalyser {
                         .close();
             }
         } catch (Throwable t) {
-            throwable = t;
+            throwable = recordFailure(throwable, t);
         }
 
         // close csv.
@@ -260,7 +268,7 @@ public class ExcelAnalyserImpl implements ExcelAnalyser {
                 ((CsvReadWorkbookHolder) readWorkbookHolder).getCsvParser().close();
             }
         } catch (Throwable t) {
-            throwable = t;
+            throwable = recordFailure(throwable, t);
         }
 
         try {
@@ -269,14 +277,14 @@ public class ExcelAnalyserImpl implements ExcelAnalyser {
                 readWorkbookHolder.getInputStream().close();
             }
         } catch (Throwable t) {
-            throwable = t;
+            throwable = recordFailure(throwable, t);
         }
         try {
             if (readWorkbookHolder.getTempFile() != null) {
                 FileUtils.delete(readWorkbookHolder.getTempFile());
             }
         } catch (Throwable t) {
-            throwable = t;
+            throwable = recordFailure(throwable, t);
         }
 
         clearEncrypt03();
@@ -286,6 +294,19 @@ public class ExcelAnalyserImpl implements ExcelAnalyser {
         if (throwable != null) {
             throw new ExcelAnalysisException("Can not close IO.", throwable);
         }
+    }
+
+    /**
+     * Returns the first recorded failure, attaching any later one to it as a suppressed exception.
+     */
+    private static Throwable recordFailure(Throwable recorded, Throwable t) {
+        if (recorded == null) {
+            return t;
+        }
+        if (t != null && recorded != t) {
+            recorded.addSuppressed(t);
+        }
+        return recorded;
     }
 
     /**
@@ -334,7 +355,7 @@ public class ExcelAnalyserImpl implements ExcelAnalyser {
     protected static final class NoopExcelReadExecutor implements ExcelReadExecutor {
         @Override
         public List<ReadSheet> sheetList() {
-            return java.util.Collections.emptyList();
+            return Collections.emptyList();
         }
 
         @Override

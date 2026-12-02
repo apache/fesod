@@ -20,10 +20,9 @@ title: '下载'
 - limitations under the License.
 -->
 
-# 下载 Apache Fesod (Incubating)
+# 下载 Apache Fesod
 
-这是 Apache Fesod (Incubating) 的官方下载页面。提供可从 ASF 发布站点下载的源码发布。二进制构件可通过 Maven
-中央仓库获取。
+这是 Apache Fesod 的官方下载页面。提供可从 ASF 发布站点下载的源码发布。二进制构件可通过 Maven 中央仓库获取。
 
 ## 最新版本
 
@@ -40,8 +39,6 @@ title: '下载'
 | 2.0.0-incubating | 2026-01-21 | [apache-fesod-2.0.0-incubating-src.tar.gz](https://archive.apache.org/dist/incubator/fesod/2.0.0-incubating/apache-fesod-2.0.0-incubating-src.tar.gz) ([asc](https://archive.apache.org/dist/incubator/fesod/2.0.0-incubating/apache-fesod-2.0.0-incubating-src.tar.gz.asc), [sha512](https://archive.apache.org/dist/incubator/fesod/2.0.0-incubating/apache-fesod-2.0.0-incubating-src.tar.gz.sha512)) | [版本说明](https://github.com/apache/fesod/releases/tag/2.0.0-incubating) |
 
 在这里查看所有历史已归档版本: [archive](https://archive.apache.org/dist/incubator/fesod/).
-
-在这里查看所有 non-Apache 版本: [non-apache releases](https://repo1.maven.org/maven2/cn/idev/excel/fastexcel/).
 
 ## 验证 Apache 发布版本
 

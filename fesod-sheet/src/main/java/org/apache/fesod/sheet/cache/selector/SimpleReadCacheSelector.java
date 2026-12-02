@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -26,6 +26,7 @@
 package org.apache.fesod.sheet.cache.selector;
 
 import java.io.IOException;
+import java.io.InputStream;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
@@ -69,7 +70,7 @@ public class SimpleReadCacheSelector implements ReadCacheSelector {
     /**
      * Maximum size of cache activation.unit MB.
      *
-     * @deprecated Please use maxCacheActivateBatchCount to control the size of the occupied memory
+     * @deprecated use {@link #maxCacheActivateBatchCount} instead to control the occupied memory
      */
     @Deprecated
     private Integer maxCacheActivateSize;
@@ -87,6 +88,8 @@ public class SimpleReadCacheSelector implements ReadCacheSelector {
      *
      * @param maxUseMapCacheSize
      * @param maxCacheActivateSize
+     * @deprecated use {@link #SimpleReadCacheSelector()} plus {@link #setMaxCacheActivateBatchCount(Integer)}
+     *             instead; {@code maxCacheActivateSize} is no longer honored
      */
     @Deprecated
     public SimpleReadCacheSelector(Long maxUseMapCacheSize, Integer maxCacheActivateSize) {
@@ -98,8 +101,8 @@ public class SimpleReadCacheSelector implements ReadCacheSelector {
     public ReadCache readCache(PackagePart sharedStringsTablePackagePart) {
         long size = sharedStringsTablePackagePart.getSize();
         if (size < 0) {
-            try {
-                size = sharedStringsTablePackagePart.getInputStream().available();
+            try (InputStream inputStream = sharedStringsTablePackagePart.getInputStream()) {
+                size = inputStream.available();
             } catch (IOException e) {
                 log.warn("Unable to get file size, default used MapCache");
                 return new MapCache();

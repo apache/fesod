@@ -409,6 +409,33 @@ class DataFormatterTest {
     }
 
     /**
+     * Exclamation escapes mean the same as backslash escapes, and {@code getFormat} keys its format cache on the
+     * converted string — so a single formatter must route {@code "yyyy!-MM!-dd"} as a date exactly like its
+     * backslash twin. Before the routing fix, the exclamation twin took the number path and inherited the twin's
+     * cached date Format, rendering the serial as epoch milliseconds ("1970-01-01"); in the opposite caching order
+     * the twin's general-number Format made the later date cell throw. Each scenario uses its own format indexes so
+     * the index-keyed date-detection cache cannot answer for a sibling scenario.
+     */
+    @Test
+    void format_routesExclamationEscapedDatesLikeTheirBackslashTwin() {
+        BigDecimal serial = BigDecimal.valueOf(45000);
+        String backslash = "yyyy\\-MM\\-dd";
+        String exclamation = "yyyy!-MM!-dd";
+
+        // Backslash twin cached first: the exclamation twin must render the same date, not "1970-01-01".
+        DataFormatter backslashFirst = new DataFormatter(false, Locale.US, false);
+        String expected = backslashFirst.format(serial, (short) 164, backslash);
+        Assertions.assertEquals("2023-03-15", expected);
+        Assertions.assertEquals(expected, backslashFirst.format(serial, (short) 165, exclamation));
+
+        // Exclamation twin cached first: the backslash twin must still render the same date.
+        DataFormatter exclamationFirst = new DataFormatter(false, Locale.US, false);
+        String expected2 = exclamationFirst.format(serial, (short) 166, exclamation);
+        Assertions.assertEquals("2023-03-15", expected2);
+        Assertions.assertEquals(expected2, exclamationFirst.format(serial, (short) 167, backslash));
+    }
+
+    /**
      * A {@link Format} that marks its output, so replacing the default format is observable.
      */
     private static final class PrefixFormat extends Format {

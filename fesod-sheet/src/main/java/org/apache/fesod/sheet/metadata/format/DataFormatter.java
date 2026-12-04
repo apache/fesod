@@ -776,7 +776,11 @@ public class DataFormatter {
      * @return
      */
     public String format(BigDecimal data, Short dataFormat, String dataFormatString) {
-        if (DateUtils.isADateFormat(dataFormat, dataFormatString)) {
+        // Route on the same string getFormat keys its cache on: exclamation escapes mean the same as
+        // backslash escapes, so "yyyy!-MM!-dd" must classify as a date exactly like "yyyy\-MM\-dd",
+        // instead of taking the number path and inheriting the date Format cached for its twin.
+        String resolvedFormatString = convertExclamationEscapes(dataFormatString);
+        if (DateUtils.isADateFormat(dataFormat, resolvedFormatString)) {
             if (DateUtils.isValidExcelDate(data.doubleValue())) {
                 return getFormattedDateString(data.doubleValue(), dataFormat, dataFormatString);
             }

@@ -55,7 +55,7 @@ class SetHeadCallerListTest {
         List<String> shortColumn = new ArrayList<>(Arrays.asList("h1"));
         head.add(shortColumn);
 
-        write(head);
+        write(head, new File(tempDir, "mutable-head.xlsx"));
 
         Assertions.assertEquals(1, shortColumn.size(), "the caller's column list must stay untouched");
         Assertions.assertEquals(Arrays.asList("h1"), shortColumn);
@@ -68,19 +68,7 @@ class SetHeadCallerListTest {
         head.add(Collections.unmodifiableList(Arrays.asList("h1")));
 
         File file = new File(tempDir, "unmodifiable-head.xlsx");
-        Assertions.assertDoesNotThrow(
-                () -> {
-                    WriteWorkbook writeWorkbook = new WriteWorkbook();
-                    writeWorkbook.setExcelType(ExcelTypeEnum.XLSX);
-                    writeWorkbook.setFile(file);
-                    writeWorkbook.setHead(head);
-                    try (ExcelWriter writer = new ExcelWriter(writeWorkbook)) {
-                        List<List<Object>> data = new ArrayList<>();
-                        data.add(Arrays.asList("v1", "v2"));
-                        writer.write(data, FesodSheet.writerSheet().build());
-                    }
-                },
-                "an immutable short column is legal input, not a crash");
+        Assertions.assertDoesNotThrow(() -> write(head, file), "an immutable short column is legal input, not a crash");
         Assertions.assertTrue(file.length() > 0, "the file was written");
 
         // The copy still writes correct padded headers.
@@ -91,10 +79,10 @@ class SetHeadCallerListTest {
         }
     }
 
-    private void write(List<List<String>> head) throws Exception {
+    private void write(List<List<String>> head, File file) throws Exception {
         WriteWorkbook writeWorkbook = new WriteWorkbook();
         writeWorkbook.setExcelType(ExcelTypeEnum.XLSX);
-        writeWorkbook.setFile(new File(tempDir, "mutable-head.xlsx"));
+        writeWorkbook.setFile(file);
         writeWorkbook.setHead(head);
         try (ExcelWriter writer = new ExcelWriter(writeWorkbook)) {
             List<List<Object>> data = new ArrayList<>();

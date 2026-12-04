@@ -27,6 +27,9 @@ import org.apache.fesod.sheet.testkit.Tags;
 import org.apache.fesod.sheet.testkit.base.AbstractExcelTest;
 import org.apache.fesod.sheet.testkit.enums.ExcelFormat;
 import org.apache.fesod.sheet.write.style.row.SimpleRowHeightStyleStrategy;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Tag;
@@ -59,18 +62,27 @@ public class FillRowHeightTest extends AbstractExcelTest {
                 .sheet()
                 .doFill(fillData));
 
-        // The fill itself completed and the value landed.
+        // The fill itself completed, the value landed, and the template row kept its height
+        // (the strategy skips fill rows instead of stamping its configured heights on them).
+        Integer filledRowIndex = null;
         try (XSSFWorkbook workbook = new XSSFWorkbook(file)) {
-            boolean found = false;
-            for (org.apache.poi.ss.usermodel.Row row : workbook.getSheetAt(0)) {
-                for (org.apache.poi.ss.usermodel.Cell cell : row) {
-                    if (cell.getCellType() == org.apache.poi.ss.usermodel.CellType.STRING
+            for (Row row : workbook.getSheetAt(0)) {
+                for (Cell cell : row) {
+                    if (cell.getCellType() == CellType.STRING
                             && cell.getStringCellValue().contains("Zhang San")) {
-                        found = true;
+                        filledRowIndex = row.getRowNum();
                     }
                 }
             }
-            Assertions.assertTrue(found, "the filled value must be present in the output");
+        }
+        Assertions.assertNotNull(filledRowIndex, "the filled value must be present in the output");
+
+        try (XSSFWorkbook templateWorkbook = new XSSFWorkbook(template);
+                XSSFWorkbook workbook = new XSSFWorkbook(file)) {
+            Row templateRow = templateWorkbook.getSheetAt(0).getRow(filledRowIndex);
+            Row outputRow = workbook.getSheetAt(0).getRow(filledRowIndex);
+            Assertions.assertEquals(
+                    templateRow.getHeightInPoints(), outputRow.getHeightInPoints(), "the template height is kept");
         }
     }
 

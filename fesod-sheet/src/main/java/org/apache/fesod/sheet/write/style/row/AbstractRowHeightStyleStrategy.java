@@ -40,6 +40,11 @@ public abstract class AbstractRowHeightStyleStrategy implements RowWriteHandler 
         if (context.getHead() == null) {
             return;
         }
+        // The fill flow disposes rows without a relative row index; a fill row keeps the template height,
+        // the same guard the other index-consuming handlers apply.
+        if (context.getRelativeRowIndex() == null) {
+            return;
+        }
         if (context.getHead()) {
             setHeadColumnHeight(context.getRow(), context.getRelativeRowIndex());
         } else {

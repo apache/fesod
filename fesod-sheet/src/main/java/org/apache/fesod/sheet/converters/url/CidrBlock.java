@@ -23,6 +23,7 @@ import java.math.BigInteger;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Arrays;
+import java.util.regex.Pattern;
 import lombok.EqualsAndHashCode;
 
 /**
@@ -30,6 +31,9 @@ import lombok.EqualsAndHashCode;
  */
 @EqualsAndHashCode
 public final class CidrBlock {
+
+    private static final Pattern IPV4_LITERAL = Pattern.compile(
+            "^(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$");
 
     private final String value;
     private final byte[] networkAddress;
@@ -63,7 +67,7 @@ public final class CidrBlock {
         }
 
         try {
-            InetAddress address = InetAddress.getByName(parts[0]);
+            InetAddress address = parseAddressLiteral(parts[0]);
             byte[] addressBytes = address.getAddress();
             int maxPrefixLength = addressBytes.length * Byte.SIZE;
             int prefixLength = Integer.parseInt(parts[1]);
@@ -76,6 +80,19 @@ public final class CidrBlock {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("CIDR prefix length is invalid", e);
         }
+    }
+
+    private static InetAddress parseAddressLiteral(String value) throws UnknownHostException {
+        if (value.indexOf(':') >= 0) {
+            if (value.indexOf('%') >= 0 || value.indexOf('[') >= 0 || value.indexOf(']') >= 0) {
+                throw new IllegalArgumentException("CIDR address is invalid");
+            }
+            return InetAddress.getByName(value);
+        }
+        if (!IPV4_LITERAL.matcher(value).matches()) {
+            throw new IllegalArgumentException("CIDR address is invalid");
+        }
+        return InetAddress.getByName(value);
     }
 
     public boolean contains(InetAddress address) {

@@ -20,6 +20,7 @@
 package org.apache.fesod.sheet.util;
 
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -297,5 +298,18 @@ class FieldUtilsTest {
         boolean hasStaticField = fields.stream().anyMatch(f -> f.getName().equals("STATIC_PARENT_FIELD"));
 
         Assertions.assertFalse(hasStaticField);
+    }
+
+    /**
+     * {@code java.math} is not opened to the unnamed module on Java 16 and later, like the packages of a named module,
+     * such as those of POI on the module path, that are not opened to Fesod: the field is made accessible through
+     * Burningwave Reflection, which is a test dependency.
+     */
+    @Test
+    void test_getField_forceAccess_fieldOfPackageNotOpened() throws Exception {
+        Field field = FieldUtils.getField(BigDecimal.class, "scale", true);
+
+        Assertions.assertNotNull(field);
+        Assertions.assertEquals(2, field.get(new BigDecimal("1.25")));
     }
 }

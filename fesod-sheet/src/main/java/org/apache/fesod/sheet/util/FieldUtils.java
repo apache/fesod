@@ -19,7 +19,9 @@
 
 package org.apache.fesod.sheet.util;
 
+import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -149,7 +151,7 @@ public class FieldUtils {
                 // and it returns accurate results
                 if (!Modifier.isPublic(field.getModifiers())) {
                     if (forceAccess) {
-                        field.setAccessible(true);
+                        setAccessible(field);
                     } else {
                         continue;
                     }
@@ -207,5 +209,61 @@ public class FieldUtils {
             tempClass = tempClass.getSuperclass();
         }
         return result;
+    }
+
+    /**
+     * Makes a field accessible. When {@code setAccessible} fails, as for the fields of the packages that a module
+     * does not open to Fesod, this tries Burningwave Reflection ({@code org.burningwave:reflection}) if it is in the
+     * class path together with ToolFactory JVM Driver ({@code io.github.toolfactory:jvm-driver}). Both are accessed
+     * through reflection, so Fesod does not depend on them.
+     *
+     * @param field the field to make accessible
+     */
+    private static void setAccessible(final Field field) {
+        try {
+            field.setAccessible(true);
+        } catch (RuntimeException e) {
+            if (!BurningwaveReflection.setAccessible(field)) {
+                throw e;
+            }
+        }
+    }
+
+    private static final class BurningwaveReflection {
+        private static final Object FACADE;
+        private static final Method SET_ACCESSIBLE;
+
+        static {
+            Object facade = null;
+            Method setAccessible = null;
+            try {
+                Class<?> facadeClass =
+                        Class.forName("org.burningwave.reflection.Facade", true, FieldUtils.class.getClassLoader());
+                Object instance = facadeClass.getField("INSTANCE").get(null);
+                // the driver is null when ToolFactory JVM Driver is not available
+                if (facadeClass.getMethod("getDriver").invoke(instance) != null) {
+                    setAccessible = facadeClass.getMethod("setAccessible", AccessibleObject.class, boolean.class);
+                    facade = instance;
+                }
+            } catch (Throwable t) {
+                // Burningwave Reflection is not available
+            }
+            FACADE = facade;
+            SET_ACCESSIBLE = setAccessible;
+        }
+
+        private BurningwaveReflection() {}
+
+        static boolean setAccessible(final AccessibleObject member) {
+            if (FACADE == null) {
+                return false;
+            }
+            try {
+                SET_ACCESSIBLE.invoke(FACADE, member, Boolean.TRUE);
+                return true;
+            } catch (Throwable t) {
+                return false;
+            }
+        }
     }
 }

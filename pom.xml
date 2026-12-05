@@ -79,6 +79,8 @@ under the License.
         <jacoco.version>0.8.16</jacoco.version>
         <junit.version>5.13.4</junit.version>
         <mockito.version>4.11.0</mockito.version>
+        <burningwave-reflection.version>4.6.0</burningwave-reflection.version>
+        <toolfactory-jvm-driver.version>10.1.1</toolfactory-jvm-driver.version>
         <jazzer.junit.version>0.25.1</jazzer.junit.version>
         <assertj.version>3.27.7</assertj.version>
         <surefire.jvm.args>-Xmx2g -Xms2g -XX:+HeapDumpOnOutOfMemoryError -Dfile.encoding=UTF-8</surefire.jvm.args>
@@ -246,6 +248,18 @@ under the License.
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-junit-jupiter</artifactId>
                 <version>${mockito.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.burningwave</groupId>
+                <artifactId>reflection</artifactId>
+                <version>${burningwave-reflection.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.github.toolfactory</groupId>
+                <artifactId>jvm-driver</artifactId>
+                <version>${toolfactory-jvm-driver.version}</version>
                 <scope>test</scope>
             </dependency>
             <dependency>

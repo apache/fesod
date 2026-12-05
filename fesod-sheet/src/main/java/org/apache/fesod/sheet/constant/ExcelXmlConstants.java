@@ -84,6 +84,14 @@ public class ExcelXmlConstants {
      */
     public static final String ATTRIBUTE_T = "t";
     /**
+     * t attribute value of a shared formula
+     */
+    public static final String ATTRIBUTE_SHARED = "shared";
+    /**
+     * si attribute of a shared formula
+     */
+    public static final String ATTRIBUTE_SI = "si";
+    /**
      * location attribute
      */
     public static final String ATTRIBUTE_LOCATION = "location";

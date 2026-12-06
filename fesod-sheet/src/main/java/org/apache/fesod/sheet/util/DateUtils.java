@@ -695,7 +695,38 @@ public class DateUtils {
      * @return
      */
     public static boolean isADateFormat(Short formatIndex, String formatString) {
-        return ExcelDateFormatDetector.isADateFormat(formatIndex, formatString);
+        return ExcelDateFormatDetector.isADateFormat(formatIndex, convertExclamationEscapes(formatString));
+    }
+
+    /**
+     * Excel treats {@code !} like {@code \}: it displays the next character literally. Rewrite such escapes as
+     * {@code \}, which the rest of the format handling — date detection and number formatting alike — understands.
+     * Quoted text, bracketed sections and the operands of {@code _} and {@code *} are left alone.
+     *
+     * @param formatStr the raw format string, may be null
+     * @return the format string with exclamation escapes rewritten, or the input when it has none
+     */
+    public static String convertExclamationEscapes(String formatStr) {
+        if (formatStr == null || formatStr.indexOf('!') < 0) {
+            return formatStr;
+        }
+        StringBuilder sb = new StringBuilder(formatStr.length());
+        for (int i = 0; i < formatStr.length(); i++) {
+            char c = formatStr.charAt(i);
+            if (c == '"' || c == '[') {
+                int end = formatStr.indexOf(c == '"' ? '"' : ']', i + 1);
+                end = end < 0 ? formatStr.length() - 1 : end;
+                sb.append(formatStr, i, end + 1);
+                i = end;
+            } else if ((c == '\\' || c == '_' || c == '*') && i < formatStr.length() - 1) {
+                sb.append(c).append(formatStr.charAt(++i));
+            } else if (c == '!' && i < formatStr.length() - 1) {
+                sb.append('\\').append(formatStr.charAt(++i));
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     /**

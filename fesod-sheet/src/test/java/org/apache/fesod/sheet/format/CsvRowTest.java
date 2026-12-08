@@ -181,8 +181,8 @@ public class CsvRowTest {
                 lastVisited = cell;
             }
         }
-        Assertions.assertNotNull(firstVisited, "iteration starts at the first real cell (column 3)");
-        Assertions.assertNotNull(lastVisited, "iteration reaches the last cell (column 7)");
+        Assertions.assertEquals("THREE", firstVisited.getStringCellValue(), "iteration starts at the first real cell");
+        Assertions.assertEquals("SEVEN", lastVisited.getStringCellValue(), "iteration reaches the last cell");
     }
 
     /**

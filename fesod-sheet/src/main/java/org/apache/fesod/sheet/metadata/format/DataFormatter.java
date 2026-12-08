@@ -36,6 +36,7 @@ import java.text.FieldPosition;
 import java.text.Format;
 import java.text.ParsePosition;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -117,6 +118,12 @@ public class DataFormatter {
      * A regex to detect if an alternate grouping character is used in a numeric format
      */
     private static final Pattern alternateGrouping = Pattern.compile("([#0]([^.#0])[#0]{3})");
+
+    /**
+     * Seconds followed by a decimal point and a digit placeholder, e.g. {@code ss.000}: the format shows a fraction
+     * of a second. The optional closing bracket lets an elapsed seconds unit match too, e.g. {@code [s].000}.
+     */
+    private static final Pattern fractionOfSecond = Pattern.compile("[sS]\\]?\\.[0#?]");
 
     private static final Pattern E_NOTATION_PATTERN = Pattern.compile("E(\\d)");
 
@@ -224,7 +231,7 @@ public class DataFormatter {
                         &&
                         // don't try to handle Date value 0, let a 3 or 4-part format take care of it
                         data.doubleValue() != 0.0) {
-                    cellValueO = DateUtils.getJavaDate(data, use1904windowing);
+                    cellValueO = toJavaDate(data, formatStr);
                 }
                 // Wrap and return (non-cachable - CellFormat does that)
                 return new CellFormatResultWrapper(cfmt.apply(cellValueO));
@@ -746,7 +753,28 @@ public class DataFormatter {
             // Hint about the raw excel value
             ((ExcelStyleDateFormatter) dateFormat).setDateToBeFormatted(data);
         }
-        return performDateFormatting(DateUtils.getJavaDate(data, use1904windowing), dateFormat);
+        return performDateFormatting(toJavaDate(data, convertExclamationEscapes(dataFormatString)), dateFormat);
+    }
+
+    /**
+     * The Java date of an Excel serial. Excel rounds a time to the precision the format shows: a whole-second format
+     * takes the nearest second, while a format with a fraction of a second rounds that fraction, so its milliseconds
+     * must reach the formatter intact.
+     */
+    private Date toJavaDate(Double data, String formatStr) {
+        Calendar calendar = DateUtils.getJavaCalendar(data, use1904windowing, null, !showsFractionOfSecond(formatStr));
+        return calendar == null ? null : calendar.getTime();
+    }
+
+    /**
+     * Whether a date format shows a fraction of a second, e.g. {@code hh:mm:ss.000}. Quoted text is skipped, so
+     * literal text cannot look like the pattern.
+     */
+    private static boolean showsFractionOfSecond(String formatStr) {
+        if (formatStr == null) {
+            return false;
+        }
+        return fractionOfSecond.matcher(formatStr.replaceAll("\"[^\"]*\"", "")).find();
     }
 
     /**

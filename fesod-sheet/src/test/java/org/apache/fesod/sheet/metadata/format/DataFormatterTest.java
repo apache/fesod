@@ -370,6 +370,46 @@ class DataFormatterTest {
         Assertions.assertEquals("2014-12-27", format("42000", (short) 14, "[>=1]yyyy-mm-dd;\"negative\""));
     }
 
+    /**
+     * Excel rounds a time to the precision the format shows. A format with a fraction of a second rounds that
+     * fraction, so the milliseconds must reach the formatter intact: rounding the date to whole seconds first
+     * drops them ({@code .000}) or carries the seconds while the fraction is still shown ({@code .0}, {@code .00}).
+     * The expected values are the text Excel itself produces for these serials
+     * (see {@code DataFormatterAgainstExcelTest}).
+     */
+    @ParameterizedTest(name = DATE_PATTERN_AND_RESULT)
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "         3.14159 | 1700 | [h]:m:s.000        | 75:23:53.376",
+                "         3.14159 | 1701 | [m]:s.000          | 4523:53.376",
+                "36191.1702084375 | 1702 | hh:mm:ss.000 am/pm | 04:05:06.009 AM",
+            })
+    void keepsFractionOfSecondInTimeFormats(String data, short dataFormat, String pattern, String expected) {
+        Assertions.assertEquals(expected, format(data, dataFormat, pattern));
+    }
+
+    @ParameterizedTest(name = DATE_PATTERN_AND_RESULT)
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "1.0032134017094 | 1703 | yyyy-mm-dd hh:mm:ss.000 | 1904-01-02 00:04:37.638",
+                "1.0032134017094 | 1704 | yyyy-mm-dd hh:mm:ss.00  | 1904-01-02 00:04:37.64",
+                "1.0032134017094 | 1705 | yyyy-mm-dd hh:mm:ss.0   | 1904-01-02 00:04:37.6",
+                "1.0032134017094 | 1706 | yyyy-mm-dd hh:mm:ss     | 1904-01-02 00:04:38",
+            })
+    void roundsDateTimeToThePrecisionTheFormatShows(String data, short dataFormat, String pattern, String expected) {
+        DataFormatter formatter = new DataFormatter(true, Locale.US, false);
+
+        Assertions.assertEquals(expected, formatter.format(new BigDecimal(data), dataFormat, pattern));
+    }
+
+    @Test
+    void keepsFractionOfSecondInMultiPartDatePatterns() {
+        Assertions.assertEquals(
+                "12:00:00.123", format("1.5000014236111112", (short) 1707, "[>=1]hh:mm:ss.000;\"negative\""));
+    }
+
     @Test
     void fallsBackToGeneralWhenPatternIsUnparseable() {
         Assertions.assertEquals("1.5", format("1.5", "0.0.0#00#"));

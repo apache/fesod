@@ -127,6 +127,17 @@ class ClassUtilsTest {
         private String customConvert;
     }
 
+    private static class IncludeByIndexEntity {
+        @ExcelProperty(order = 0)
+        private String first;
+
+        @ExcelProperty(order = 1)
+        private String second;
+
+        @ExcelProperty(order = 2)
+        private String third;
+    }
+
     @Test
     void test_declaredFields_cache_memory() {
         Mockito.when(globalConfiguration.getFiledCacheLocation()).thenReturn(CacheLocationEnum.MEMORY);
@@ -423,5 +434,28 @@ class ClassUtilsTest {
         Assertions.assertTrue(interfaces.contains(InterfaceB.class));
         Assertions.assertTrue(interfaces.contains(InterfaceA.class));
         Assertions.assertEquals(InterfaceB.class, interfaces.get(0));
+    }
+
+    @Test
+    void test_declaredFields_resort_byIndex_with_not_included_columns() {
+        Mockito.when(globalConfiguration.getFiledCacheLocation()).thenReturn(CacheLocationEnum.NONE);
+        Mockito.when(writeHolder.orderByIncludeColumn()).thenReturn(true);
+        Mockito.when(writeHolder.includeColumnFieldNames()).thenReturn(null);
+        List<Integer> include = Arrays.asList(2, 0);
+        Mockito.when(writeHolder.includeColumnIndexes()).thenReturn(include);
+        // The columns that are not included are ignored, the same as `AbstractWriteHolder#ignore`
+        Mockito.when(writeHolder.ignore(Mockito.anyString(), Mockito.anyInt()))
+                .thenAnswer(invocation -> !include.contains(invocation.getArgument(1)));
+
+        FieldCache fieldCache = ClassUtils.declaredFields(IncludeByIndexEntity.class, writeHolder);
+        Map<Integer, FieldWrapper> sortedMap = fieldCache.getSortedFieldMap();
+
+        Assertions.assertEquals(2, sortedMap.size());
+
+        Assertions.assertTrue(sortedMap.containsKey(0));
+        Assertions.assertEquals("third", sortedMap.get(0).getFieldName());
+
+        Assertions.assertTrue(sortedMap.containsKey(1));
+        Assertions.assertEquals("first", sortedMap.get(1).getFieldName());
     }
 }

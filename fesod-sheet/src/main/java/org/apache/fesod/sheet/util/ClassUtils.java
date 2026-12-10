@@ -258,7 +258,8 @@ public class ClassUtils {
             excelContentProperty.setNumberFormatProperty(
                     NumberFormatProperty.build(field.getAnnotation(NumberFormat.class)));
 
-            fieldContentMap.put(field.getName(), excelContentProperty);
+            // The field is looked up by its name in the bean map, which is not always the Java field name
+            fieldContentMap.put(FieldUtils.resolveCglibFieldName(field), excelContentProperty);
         }
         return fieldContentMap;
     }

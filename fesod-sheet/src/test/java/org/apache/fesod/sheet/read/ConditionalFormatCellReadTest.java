@@ -27,10 +27,12 @@ import org.apache.fesod.sheet.FesodSheet;
 import org.apache.fesod.sheet.testkit.Tags;
 import org.apache.fesod.sheet.testkit.base.AbstractExcelTest;
 import org.apache.fesod.sheet.testkit.enums.ExcelFormat;
+import org.apache.fesod.sheet.util.DateUtils;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -42,6 +44,13 @@ import org.junit.jupiter.api.Test;
 public class ConditionalFormatCellReadTest extends AbstractExcelTest {
 
     private static final String FORMAT = "[<10]#\" Wow\"";
+
+    @BeforeEach
+    void clearDateDetectionCache() {
+        // The date-detection cache is keyed by format index alone, and the first custom format of a workbook
+        // always takes the same index, whatever earlier tests stored for it.
+        DateUtils.removeThreadLocalCache();
+    }
 
     @Test
     void readsAConditionalCellFormatOnlyWhenItsConditionHolds() throws Exception {

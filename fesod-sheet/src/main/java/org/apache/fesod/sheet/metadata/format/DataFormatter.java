@@ -204,7 +204,7 @@ public class DataFormatter {
         // String[] formatBits = formatStrIn.split(";");
         // int i = cellValue > 0.0 ? 0 : cellValue < 0.0 ? 1 : 2;
         // String formatStr = (i < formatBits.length) ? formatBits[i] : formatBits[0];
-        String formatStr = convertExclamationEscapes(dataFormatString);
+        String formatStr = DateUtils.convertExclamationEscapes(dataFormatString);
 
         // Excel supports 2+ part conditional data formats, eg positive/negative/zero,
         //  or (>1000),(>0),(0),(negative). As Java doesn't handle these kinds
@@ -342,34 +342,6 @@ public class DataFormatter {
             return createNumberFormat(formatStr);
         }
         return getDefaultFormat();
-    }
-
-    /**
-     * Excel treats {@code !} like {@code \}: it displays the next character literally.
-     * Rewrite such escapes as {@code \}, which the rest of the formatting code understands.
-     * Quoted text, bracketed sections and the operands of {@code _} and {@code *} are left alone.
-     */
-    private static String convertExclamationEscapes(String formatStr) {
-        if (formatStr == null || formatStr.indexOf('!') < 0) {
-            return formatStr;
-        }
-        StringBuilder sb = new StringBuilder(formatStr.length());
-        for (int i = 0; i < formatStr.length(); i++) {
-            char c = formatStr.charAt(i);
-            if (c == '"' || c == '[') {
-                int end = formatStr.indexOf(c == '"' ? '"' : ']', i + 1);
-                end = end < 0 ? formatStr.length() - 1 : end;
-                sb.append(formatStr, i, end + 1);
-                i = end;
-            } else if ((c == '\\' || c == '_' || c == '*') && i < formatStr.length() - 1) {
-                sb.append(c).append(formatStr.charAt(++i));
-            } else if (c == '!' && i < formatStr.length() - 1) {
-                sb.append('\\').append(formatStr.charAt(++i));
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
     }
 
     /**
@@ -776,11 +748,7 @@ public class DataFormatter {
      * @return
      */
     public String format(BigDecimal data, Short dataFormat, String dataFormatString) {
-        // Route on the same string getFormat keys its cache on: exclamation escapes mean the same as
-        // backslash escapes, so "yyyy!-MM!-dd" must classify as a date exactly like "yyyy\-MM\-dd",
-        // instead of taking the number path and inheriting the date Format cached for its twin.
-        String resolvedFormatString = convertExclamationEscapes(dataFormatString);
-        if (DateUtils.isADateFormat(dataFormat, resolvedFormatString)) {
+        if (DateUtils.isADateFormat(dataFormat, dataFormatString)) {
             if (DateUtils.isValidExcelDate(data.doubleValue())) {
                 return getFormattedDateString(data.doubleValue(), dataFormat, dataFormatString);
             }

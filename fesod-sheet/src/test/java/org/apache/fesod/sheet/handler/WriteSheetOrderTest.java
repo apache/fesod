@@ -20,7 +20,6 @@
 package org.apache.fesod.sheet.handler;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,12 +30,16 @@ import org.apache.fesod.sheet.ExcelWriter;
 import org.apache.fesod.sheet.FesodSheet;
 import org.apache.fesod.sheet.testkit.Tags;
 import org.apache.fesod.sheet.testkit.base.AbstractExcelTest;
+import org.apache.fesod.sheet.testkit.enums.ExcelFormat;
+import org.apache.fesod.sheet.testkit.params.ExcelFormatSource;
+import org.apache.fesod.sheet.testkit.params.FormatScope;
+import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
 
 /**
  * Writing must only reorder sheets it wrote itself. A template fill that touches a subset of the tabs keeps the
@@ -45,10 +48,11 @@ import org.junit.jupiter.api.Test;
 @Tag(Tags.WRITE)
 public class WriteSheetOrderTest extends AbstractExcelTest {
 
-    @Test
-    public void fillingASingleTemplateSheetKeepsTheTemplateTabOrder() throws Exception {
-        File template = createTemplate("T0", "{a}");
-        File file = createTempFile("fillSubset", org.apache.fesod.sheet.testkit.enums.ExcelFormat.XLSX);
+    @ParameterizedTest
+    @ExcelFormatSource(FormatScope.BINARY)
+    public void fillingASingleTemplateSheetKeepsTheTemplateTabOrder(ExcelFormat format) throws Exception {
+        File template = createTemplate(format, "T0", "{a}");
+        File file = createTempFile("fillSubset", format);
 
         Map<String, Object> map = new HashMap<>();
         map.put("a", "filled");
@@ -58,9 +62,10 @@ public class WriteSheetOrderTest extends AbstractExcelTest {
                 Arrays.asList("T0", "T1"), readSheetNames(file), "the untouched template sheet keeps its place");
     }
 
-    @Test
-    public void writingEverySheetStillSortsBySheetNo() throws Exception {
-        File file = createTempFile("writeAllSort", org.apache.fesod.sheet.testkit.enums.ExcelFormat.XLSX);
+    @ParameterizedTest
+    @ExcelFormatSource(FormatScope.BINARY)
+    public void writingEverySheetStillSortsBySheetNo(ExcelFormat format) throws Exception {
+        File file = createTempFile("writeAllSort", format);
 
         ExcelWriter writer = FesodSheet.write(file).build();
         List<List<Object>> second = new ArrayList<>();
@@ -77,9 +82,9 @@ public class WriteSheetOrderTest extends AbstractExcelTest {
                 "sheets written out of order are still sorted by sheet number");
     }
 
-    private File createTemplate(String firstSheetCell, String secondSheetCell) throws Exception {
-        File template = createTempFile("sheetOrderTemplate", org.apache.fesod.sheet.testkit.enums.ExcelFormat.XLSX);
-        try (Workbook workbook = new XSSFWorkbook()) {
+    private File createTemplate(ExcelFormat format, String firstSheetCell, String secondSheetCell) throws Exception {
+        File template = createTempFile("sheetOrderTemplate", format);
+        try (Workbook workbook = format == ExcelFormat.XLS ? new HSSFWorkbook() : new XSSFWorkbook()) {
             workbook.createSheet("T0").createRow(0).createCell(0).setCellValue(firstSheetCell);
             workbook.createSheet("T1").createRow(0).createCell(0).setCellValue(secondSheetCell);
             try (FileOutputStream out = new FileOutputStream(template)) {
@@ -91,7 +96,7 @@ public class WriteSheetOrderTest extends AbstractExcelTest {
 
     private List<String> readSheetNames(File file) throws Exception {
         List<String> names = new ArrayList<>();
-        try (Workbook workbook = WorkbookFactory.create(new FileInputStream(file))) {
+        try (Workbook workbook = WorkbookFactory.create(file)) {
             for (int i = 0; i < workbook.getNumberOfSheets(); i++) {
                 names.add(workbook.getSheetName(i));
             }

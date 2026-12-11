@@ -30,8 +30,11 @@ import org.apache.fesod.shaded.cglib.beans.BeanMap;
 import org.apache.fesod.sheet.metadata.NullObject;
 import org.apache.fesod.sheet.testkit.Tags;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -311,5 +314,34 @@ class FieldUtilsTest {
 
         Assertions.assertNotNull(field);
         Assertions.assertEquals(2, field.get(new BigDecimal("1.25")));
+    }
+
+    /**
+     * With {@value FieldUtils#REFLECTION_FALLBACK_PROPERTY} set to {@code false} the fallback is not tried, and the
+     * original exception is thrown. Skipped where {@code java.math} is open, as on Java 8 to 15.
+     */
+    @Test
+    @ResourceLock(Resources.SYSTEM_PROPERTIES)
+    void test_getField_forceAccess_fallbackDisabled() throws Exception {
+        Assumptions.assumeFalse(canSetAccessible(BigDecimal.class.getDeclaredField("scale")), "java.math is open");
+        System.setProperty(FieldUtils.REFLECTION_FALLBACK_PROPERTY, "false");
+        try {
+            RuntimeException e = Assertions.assertThrows(
+                    RuntimeException.class, () -> FieldUtils.getField(BigDecimal.class, "scale", true));
+            Assertions.assertEquals(
+                    "java.lang.reflect.InaccessibleObjectException",
+                    e.getClass().getName());
+        } finally {
+            System.clearProperty(FieldUtils.REFLECTION_FALLBACK_PROPERTY);
+        }
+    }
+
+    private static boolean canSetAccessible(Field field) {
+        try {
+            field.setAccessible(true);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 }

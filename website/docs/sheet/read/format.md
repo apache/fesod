@@ -82,8 +82,8 @@ public void converterRead() {
 ## Default Date String Parsing
 
 When a string cell is read into a date/time field and no `@DateTimeFormat` is declared, Fesod falls back to a
-fixed set of patterns. For `java.util.Date`, `LocalDate`, `LocalDateTime` and `java.sql.Timestamp` fields, the
-pattern is selected by the length of the string:
+fixed set of patterns. For `java.util.Date`, `java.util.Calendar`, `LocalDate`, `LocalDateTime` and
+`java.sql.Timestamp` fields, the pattern is selected by the length of the string:
 
 | String length | Patterns |
 |:---|:---|

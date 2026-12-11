@@ -44,6 +44,9 @@ import org.apache.fesod.sheet.converters.bytearray.ByteArrayImageConverter;
 import org.apache.fesod.sheet.converters.byteconverter.ByteBooleanConverter;
 import org.apache.fesod.sheet.converters.byteconverter.ByteNumberConverter;
 import org.apache.fesod.sheet.converters.byteconverter.ByteStringConverter;
+import org.apache.fesod.sheet.converters.calendar.CalendarDateConverter;
+import org.apache.fesod.sheet.converters.calendar.CalendarNumberConverter;
+import org.apache.fesod.sheet.converters.calendar.CalendarStringConverter;
 import org.apache.fesod.sheet.converters.charconverter.CharacterStringConverter;
 import org.apache.fesod.sheet.converters.date.DateDateConverter;
 import org.apache.fesod.sheet.converters.date.DateNumberConverter;
@@ -125,6 +128,9 @@ public class DefaultConverterLoader {
         putAllConverter(new ByteNumberConverter());
         putAllConverter(new ByteStringConverter());
 
+        putAllConverter(new CalendarNumberConverter());
+        putAllConverter(new CalendarStringConverter());
+
         putAllConverter(new CharacterStringConverter());
 
         putAllConverter(new DateNumberConverter());
@@ -185,6 +191,7 @@ public class DefaultConverterLoader {
         putWriteConverter(new BigIntegerNumberConverter());
         putWriteConverter(new BooleanBooleanConverter());
         putWriteConverter(new ByteNumberConverter());
+        putWriteConverter(new CalendarDateConverter());
         putWriteConverter(new CharacterStringConverter());
         putWriteConverter(new DateDateConverter());
         putWriteConverter(new LocalDateTimeDateConverter());
@@ -214,6 +221,7 @@ public class DefaultConverterLoader {
         putWriteStringConverter(new BigIntegerStringConverter());
         putWriteStringConverter(new BooleanStringConverter());
         putWriteStringConverter(new ByteStringConverter());
+        putWriteStringConverter(new CalendarStringConverter());
         putWriteStringConverter(new CharacterStringConverter());
         putWriteStringConverter(new DateStringConverter());
         putWriteStringConverter(new LocalDateStringConverter());

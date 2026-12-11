@@ -82,7 +82,7 @@ public void converterRead() {
 ## 默认日期字符串解析
 
 当读取字符串单元格并转换为日期时间字段、且未声明 `@DateTimeFormat` 时，Fesod 会按固定规则回退解析。
-对于 `java.util.Date`、`LocalDate`、`LocalDateTime` 和 `java.sql.Timestamp` 字段，根据字符串长度选择格式：
+对于 `java.util.Date`、`java.util.Calendar`、`LocalDate`、`LocalDateTime` 和 `java.sql.Timestamp` 字段，根据字符串长度选择格式：
 
 | 字符串长度 | 格式 |
 |:---|:---|

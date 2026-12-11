@@ -33,7 +33,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TimeZone;
@@ -57,9 +56,11 @@ public class DateUtils {
     private static final int MAX_FORMAT_CACHE_SIZE = 64;
 
     /**
-     * Is a cache of dates
+     * Bounded cache of locale-aware {@link SimpleDateFormat}, nested by resolved locale then pattern. The
+     * whole cache is cleared by {@link #removeThreadLocalCache()}.
      */
-    private static final ThreadLocal<Map<String, SimpleDateFormat>> DATE_FORMAT_THREAD_LOCAL = new ThreadLocal<>();
+    private static final ThreadLocal<Map<Locale, Map<String, SimpleDateFormat>>> DATE_FORMAT_LOCALE_THREAD_LOCAL =
+            new ThreadLocal<>();
 
     /**
      * Bounded cache of {@link DateTimeFormatter}, nested by resolved locale then pattern. Both levels evict FIFO, and
@@ -124,6 +125,22 @@ public class DateUtils {
             dateFormat = switchDateFormat(dateString);
         }
         return getCacheDateFormat(dateFormat).parse(dateString);
+    }
+
+    /**
+     * convert string to date using an explicit locale
+     *
+     * @param dateString
+     * @param dateFormat
+     * @param locale
+     * @return
+     * @throws ParseException
+     */
+    public static Date parseDate(String dateString, String dateFormat, Locale locale) throws ParseException {
+        if (StringUtils.isEmpty(dateFormat)) {
+            dateFormat = switchDateFormat(dateString);
+        }
+        return getCacheDateFormat(dateFormat, locale).parse(dateString);
     }
 
     /**
@@ -293,6 +310,24 @@ public class DateUtils {
             dateFormat = defaultDateFormat;
         }
         return getCacheDateFormat(dateFormat).format(date);
+    }
+
+    /**
+     * Format date using an explicit locale
+     *
+     * @param date
+     * @param dateFormat
+     * @param locale
+     * @return
+     */
+    public static String format(Date date, String dateFormat, Locale locale) {
+        if (date == null) {
+            return null;
+        }
+        if (StringUtils.isEmpty(dateFormat)) {
+            dateFormat = defaultDateFormat;
+        }
+        return getCacheDateFormat(dateFormat, locale).format(date);
     }
 
     /**
@@ -537,19 +572,27 @@ public class DateUtils {
     }
 
     private static DateFormat getCacheDateFormat(String dateFormat) {
-        Map<String, SimpleDateFormat> dateFormatMap = DATE_FORMAT_THREAD_LOCAL.get();
-        if (dateFormatMap == null) {
-            dateFormatMap = new HashMap<String, SimpleDateFormat>();
-            DATE_FORMAT_THREAD_LOCAL.set(dateFormatMap);
-        } else {
-            SimpleDateFormat dateFormatCached = dateFormatMap.get(dateFormat);
-            if (dateFormatCached != null) {
-                return dateFormatCached;
-            }
+        return getCacheDateFormat(dateFormat, null);
+    }
+
+    private static DateFormat getCacheDateFormat(String dateFormat, Locale locale) {
+        Locale actualLocale = locale == null ? Locale.getDefault(Locale.Category.FORMAT) : locale;
+        Map<Locale, Map<String, SimpleDateFormat>> localeCache = DATE_FORMAT_LOCALE_THREAD_LOCAL.get();
+        if (localeCache == null) {
+            localeCache = MapUtils.newBoundedMap(MAX_LOCALE_CACHE_SIZE);
+            DATE_FORMAT_LOCALE_THREAD_LOCAL.set(localeCache);
         }
-        SimpleDateFormat simpleDateFormat = new SimpleDateFormat(dateFormat);
-        simpleDateFormat.setLenient(false);
-        dateFormatMap.put(dateFormat, simpleDateFormat);
+        Map<String, SimpleDateFormat> formatCache = localeCache.get(actualLocale);
+        if (formatCache == null) {
+            formatCache = MapUtils.newBoundedMap(MAX_FORMAT_CACHE_SIZE);
+            localeCache.put(actualLocale, formatCache);
+        }
+        SimpleDateFormat simpleDateFormat = formatCache.get(dateFormat);
+        if (simpleDateFormat == null) {
+            simpleDateFormat = new SimpleDateFormat(dateFormat, actualLocale);
+            simpleDateFormat.setLenient(false);
+            formatCache.put(dateFormat, simpleDateFormat);
+        }
         return simpleDateFormat;
     }
 
@@ -719,7 +762,7 @@ public class DateUtils {
     }
 
     public static void removeThreadLocalCache() {
-        DATE_FORMAT_THREAD_LOCAL.remove();
+        DATE_FORMAT_LOCALE_THREAD_LOCAL.remove();
         DATE_TIME_FORMATTER_THREAD_LOCAL.remove();
         ExcelDateFormatDetector.removeThreadLocalCache();
     }

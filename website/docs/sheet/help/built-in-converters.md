@@ -255,6 +255,25 @@ This section lists the converters provided in the project.
 <td>&#x1f7e2; YES</td>
 </tr>
 <tr>
+<td rowspan="3">java.util.Calendar</td>
+<td>STRING</td>
+<td>CalendarStringConverter</td>
+<td>&#x2705; Read<br />&#x2705; Write</td>
+<td>&#x1f7e1; NEXT</td>
+</tr>
+<tr>
+<td>NUMBER</td>
+<td>CalendarNumberConverter</td>
+<td>&#x2705; Read<br />&#x2705; Write</td>
+<td>&#x1f7e1; NEXT</td>
+</tr>
+<tr>
+<td>DATE <small>(Serial Number)</small></td>
+<td>CalendarDateConverter</td>
+<td>&#x274C; Read<br />&#x2705; Write</td>
+<td>&#x1f7e1; NEXT</td>
+</tr>
+<tr>
 <td rowspan="3">java.sql.Time</td>
 <td>STRING</td>
 <td>SqlTimeStringConverter</td>

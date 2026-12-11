@@ -26,6 +26,7 @@ import java.util.List;
 import org.apache.fesod.sheet.FesodSheet;
 import org.apache.fesod.sheet.testkit.Tags;
 import org.apache.fesod.sheet.testkit.base.AbstractExcelTest;
+import org.apache.fesod.sheet.testkit.enums.ExcelFormat;
 import org.apache.fesod.sheet.write.handler.RowWriteHandler;
 import org.apache.fesod.sheet.write.handler.context.RowWriteHandlerContext;
 import org.junit.jupiter.api.Assertions;
@@ -44,7 +45,7 @@ public class HeadRowHandlerContextTest extends AbstractExcelTest {
         List<Integer> headIndexes = new ArrayList<>();
         List<Integer> dataIndexes = new ArrayList<>();
 
-        File file = createTempFile("headRowHandlerIndex", org.apache.fesod.sheet.testkit.enums.ExcelFormat.XLSX);
+        File file = createTempFile("headRowHandlerIndex", ExcelFormat.XLSX);
         List<List<String>> head = new ArrayList<>();
         head.add(Arrays.asList("c0r0", "c0r1"));
         head.add(Arrays.asList("c1r0", "c1r1"));

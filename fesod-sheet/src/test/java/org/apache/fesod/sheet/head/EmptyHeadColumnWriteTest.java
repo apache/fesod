@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import org.apache.fesod.common.util.StringUtils;
 import org.apache.fesod.sheet.FesodSheet;
 import org.apache.fesod.sheet.testkit.Tags;
 import org.apache.fesod.sheet.testkit.base.AbstractExcelTest;
@@ -54,11 +55,22 @@ public class EmptyHeadColumnWriteTest extends AbstractExcelTest {
 
         FesodSheet.write(file).head(head).sheet().doWrite(data);
 
+        // Read the head row back as data: the first row is the one head row of this head
         List<Map<Integer, String>> rows =
-                FesodSheet.read(file).headRowNumber(1).sheet().doReadSync();
-        Assertions.assertEquals(1, rows.size(), "the data row survives");
-        Assertions.assertEquals("v1", rows.get(0).get(0), "data column 0 keeps its value");
-        Assertions.assertEquals("v2", rows.get(0).get(1), "data column 1 keeps its value");
-        Assertions.assertEquals("v3", rows.get(0).get(2), "data column 2 keeps its value");
+                FesodSheet.read(file).headRowNumber(0).sheet().doReadSync();
+        Assertions.assertEquals(2, rows.size(), "the head row and the data row survive");
+
+        Map<Integer, String> headRow = rows.get(0);
+        Assertions.assertEquals("first", headRow.get(0), "head column 0 keeps its name");
+        // XLS reads the empty cell back as "", XLSX and CSV as null
+        Assertions.assertTrue(
+                StringUtils.isEmpty(headRow.get(1)),
+                "the unnamed column gets an empty header cell, but was: <" + headRow.get(1) + ">");
+        Assertions.assertEquals("third", headRow.get(2), "head column 2 keeps its name");
+
+        Map<Integer, String> dataRow = rows.get(1);
+        Assertions.assertEquals("v1", dataRow.get(0), "data column 0 keeps its value");
+        Assertions.assertEquals("v2", dataRow.get(1), "data column 1 keeps its value");
+        Assertions.assertEquals("v3", dataRow.get(2), "data column 2 keeps its value");
     }
 }

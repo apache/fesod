@@ -134,7 +134,8 @@ public class CsvRow implements Row {
         if (CollectionUtils.isEmpty(cellList)) {
             return -1;
         }
-        return 0;
+        // The list is kept sorted by column index, so the first element is the first cell's column.
+        return (short) cellList.get(0).getColumnIndex();
     }
 
     @Override

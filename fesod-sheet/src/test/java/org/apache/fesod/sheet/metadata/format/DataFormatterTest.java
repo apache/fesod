@@ -370,6 +370,40 @@ class DataFormatterTest {
         Assertions.assertEquals("2014-12-27", format("42000", (short) 14, "[>=1]yyyy-mm-dd;\"negative\""));
     }
 
+    /**
+     * A single section with a condition, e.g. {@code [<10]#" Wow"}, applies only to the values the condition holds
+     * for, text included; Excel shows the other values in General. The expected values are the text Excel itself
+     * produces (see {@code DataFormatterAgainstExcelTest}).
+     */
+    @ParameterizedTest(name = PATTERN_AND_RESULT)
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "   1 | [<10]#\" Wow\"       | 1 Wow",
+                " 1.5 | [<10]#\" Wow\"       | 2 Wow",
+                "  11 | [>10]#\" Big\"       | 11 Big",
+                "  10 | [<=10]#\" Wow\"      | 10 Wow",
+                "  10 | [=10]#\" Wow\"       | 10 Wow",
+                "   1 | [<>10]#\" Wow\"      | 1 Wow",
+                "  11 | [<>10]#\" Wow\"      | 11 Wow",
+                "   1 | [< 10]#\" Wow\"      | 1 Wow",
+                "   1 | [<      10]#\" Wow\" | 1 Wow",
+                "  -9 | [>-10]#\" Big\"      | -9 Big",
+                " -10 | [>=-10]#\" Big\"     | -10 Big",
+                " -11 | [<>-10]#\" Wow\"     | -11 Wow",
+                "  -9 | [<>-10]#\" Wow\"     | -9 Wow",
+                // the condition does not hold: Excel shows the value in General
+                "   1 | [>10]#\" Big\"       | 1",
+                "  11 | [<10]#\" Wow\"       | 11",
+                "  10 | [<>10]#\" Wow\"      | 10",
+                "  11 | [<=10]#\" Wow\"      | 11",
+                " -11 | [>=-10]#\" Big\"     | -11",
+                " -10 | [<>-10]#\" Wow\"     | -10",
+            })
+    void appliesTheConditionOfASingleSectionFormat(String data, String pattern, String expected) {
+        Assertions.assertEquals(expected, format(data, pattern));
+    }
+
     @Test
     void fallsBackToGeneralWhenPatternIsUnparseable() {
         Assertions.assertEquals("1.5", format("1.5", "0.0.0#00#"));

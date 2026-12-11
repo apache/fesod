@@ -89,6 +89,12 @@ public class DataFormatter {
             Pattern.compile(".*\\[\\s*(>|>=|<|<=|=)\\s*[0-9]*\\.*[0-9].*");
 
     /**
+     * A comparison at the start of a format, e.g. {@code [<10]}, which makes a single-section format apply only to
+     * the values the comparison holds for.
+     */
+    private static final Pattern leadingCondition = Pattern.compile("\\[\\s*(<>|>=|<=|=|>|<)\\s*-?[0-9.]+\\s*]");
+
+    /**
      * A regex to find locale patterns like [$$-1009] and [$?-452]. Note that we don't currently process these into
      * locales
      */
@@ -228,6 +234,22 @@ public class DataFormatter {
                 }
                 // Wrap and return (non-cachable - CellFormat does that)
                 return new CellFormatResultWrapper(cfmt.apply(cellValueO));
+            } catch (Exception e) {
+                log.warn("Formatting failed for format {}, falling back", formatStr, e);
+            }
+        }
+
+        // A single section with a leading condition, e.g. [<10]#" Wow", applies only to the values the condition
+        // holds for; Excel shows the others in General. The condition is no part of a number pattern, so let
+        // CellFormat evaluate it, as it does for the multi-section conditional formats above.
+        if (!formatStr.contains(";")
+                && leadingCondition.matcher(formatStr).lookingAt()
+                && !DateUtils.isADateFormat(dataFormat, formatStr)) {
+            try {
+                CellFormatResult result =
+                        CellFormat.getInstance(locale, formatStr).apply(data);
+                // Wrap and return (non-cachable - the result depends on the value)
+                return result.applies ? new CellFormatResultWrapper(result) : getDefaultFormat();
             } catch (Exception e) {
                 log.warn("Formatting failed for format {}, falling back", formatStr, e);
             }

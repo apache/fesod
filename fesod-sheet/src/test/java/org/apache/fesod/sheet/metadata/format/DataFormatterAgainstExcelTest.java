@@ -127,11 +127,6 @@ class DataFormatterAgainstExcelTest {
             "|#_#=/=0|",
             "|#_?=/=#|",
             "|#_?=/=?|",
-            // the text is dropped when the condition of a single-section format applies
-            "[>=10]#\" Big\"",
-            "[>-10]#\" Big\"",
-            "[>=-10]#\" Big\"",
-            "[<>-10]#\" Wow\"",
             // fractions of a second after an elapsed seconds unit
             "[s].000",
             "[ss].000",
@@ -194,18 +189,6 @@ class DataFormatterAgainstExcelTest {
             failure("General", -1.12345E-10),
             failure("General", -1.123451E-10),
             failure("General", -1.123459E-10),
-            // the text is dropped when the condition of a single-section format applies
-            failure("[<10]#\" Wow\"", 1.0),
-            failure("[<10]#\" Wow\"", 1.5),
-            failure("[>10]#\" Big\"", 11.0),
-            failure("[>10]#\" Big\"", 12.0),
-            failure("[<=10]#\" Wow\"", 1.0),
-            failure("[<=10]#\" Wow\"", 10.0),
-            failure("[=10]#\" Wow\"", 10.0),
-            failure("[<>10]#\" Wow\"", 1.0),
-            failure("[<>10]#\" Wow\"", 11.0),
-            failure("[< 10]#\" Wow\"", 1.0),
-            failure("[<      10]#\" Wow\"", 1.0),
             // fractions of a second are dropped, or the seconds are rounded up while the
             // fraction is still shown
             failure("[h]:m:s.000", 3.14159),

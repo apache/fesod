@@ -103,6 +103,19 @@ class ClassUtilsTest {
         private String noAnnotationField;
     }
 
+    static class SDateEntity {
+        @DateTimeFormat("yyyy-MM-dd")
+        private Date sDate;
+
+        public Date getSDate() {
+            return sDate;
+        }
+
+        public void setSDate(Date sDate) {
+            this.sDate = sDate;
+        }
+    }
+
     private static class FormatEntity {
         @DateTimeFormat("yyyy-MM-dd")
         private Date date;
@@ -358,6 +371,23 @@ class ClassUtilsTest {
         Assertions.assertNotNull(property);
         Assertions.assertNotNull(property.getConverter());
         Assertions.assertInstanceOf(StringStringConverter.class, property.getConverter());
+    }
+
+    @Test
+    void test_declaredExcelContentProperty_by_the_name_in_the_bean_map() {
+        Mockito.when(globalConfiguration.getFiledCacheLocation()).thenReturn(CacheLocationEnum.NONE);
+        // The bean map exposes the field as `SDate`, and that is the name a field is looked up by
+        BeanMap beanMap = BeanMapUtils.create(new SDateEntity());
+        Assertions.assertTrue(beanMap.containsKey("SDate"));
+        Assertions.assertFalse(beanMap.containsKey("sDate"));
+
+        ExcelContentProperty property =
+                ClassUtils.declaredExcelContentProperty(beanMap, SDateEntity.class, "SDate", writeHolder);
+
+        Assertions.assertNotNull(property);
+        Assertions.assertNotNull(property.getDateTimeFormatProperty());
+        Assertions.assertEquals(
+                "yyyy-MM-dd", property.getDateTimeFormatProperty().getFormat());
     }
 
     @Test

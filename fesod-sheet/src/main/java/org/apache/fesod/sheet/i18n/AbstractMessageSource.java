@@ -101,7 +101,7 @@ public abstract class AbstractMessageSource implements MessageSource {
     }
 
     private String replaceParameters(String message, Locale locale, Set<String> visitedParameters) {
-        if (StringUtils.isEmpty(message)) {
+        if (StringUtils.isEmpty(message) || (message.indexOf(PREFIX) == -1 && message.indexOf(ESCAPE) == -1)) {
             return message;
         }
 

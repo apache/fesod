@@ -153,6 +153,27 @@ class LocalizedHeadDataTest extends AbstractExcelTest {
 
     @ParameterizedTest
     @ExcelFormatSource
+    void shouldRoundTripWithSheetLevelLocalization(ExcelFormat format) throws Exception {
+        StaticMessageSource source = headMessageSource();
+        File file = createTempFile("localizedHeadSheetLevelRoundTrip", format);
+        FesodSheet.write(file, LocalizedHeadData.class)
+                .localizeHead(source, Locale.SIMPLIFIED_CHINESE)
+                .sheet()
+                .doWrite(Collections.singletonList(new LocalizedHeadData("Alice", "A1")));
+
+        List<LocalizedHeadData> result = FesodSheet.read(file)
+                .head(LocalizedHeadData.class)
+                .sheet()
+                .localizeHead(source, Locale.SIMPLIFIED_CHINESE)
+                .doReadSync();
+
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals("Alice", result.get(0).getName());
+        Assertions.assertEquals("A1", result.get(0).getCode());
+    }
+
+    @ParameterizedTest
+    @ExcelFormatSource
     void shouldRoundTripLocalizedDynamicHeadersWithMatchingLocale(ExcelFormat format) throws Exception {
         StaticMessageSource source = headMessageSource();
         File file = createTempFile("localizedDynamicHeadRoundTrip", format);

@@ -63,11 +63,13 @@ public class WriteSheetWorkbookWriteHandler implements WorkbookWriteHandler {
             if (writeSheetHolder == null
                     || writeSheetHolder.getWriteSheet() == null
                     || writeSheetHolder.getSheetNo() == null
+                    || writeSheetHolder.getSheet() == null
                     || StringUtils.isBlank(writeSheetHolder.getSheetName())) {
                 continue;
             }
-            // set the order of sheet.
-            workbook.setSheetOrder(writeSheetHolder.getSheetName(), pos++);
+            // The sheet is addressed by the name it has in the workbook: a sheet of a template that was found by
+            // its index keeps the name of the template, not the name passed along with the index.
+            workbook.setSheetOrder(writeSheetHolder.getSheet().getSheetName(), pos++);
         }
     }
 }

@@ -158,6 +158,11 @@ public class DataFormatter {
      * A map to cache formats. Map<String,Format> formats
      */
     private final Map<String, Format> formats = new HashMap<String, Format>();
+    /**
+     * Whether a format shows a fraction of a second, by format. It is asked for once per formatted date, and finding
+     * out takes a scan of the format.
+     */
+    private final Map<String, Boolean> fractionOfSecondByFormat = new HashMap<String, Boolean>();
 
     /**
      * stores the locale valid it the last formatting call
@@ -768,12 +773,16 @@ public class DataFormatter {
 
     /**
      * Whether a date format shows a fraction of a second, e.g. {@code hh:mm:ss.000}. Quoted text is skipped, so
-     * literal text cannot look like the pattern.
+     * literal text cannot look like the pattern. Decided once per format, like the format itself.
      */
-    private static boolean showsFractionOfSecond(String formatStr) {
+    private boolean showsFractionOfSecond(String formatStr) {
         if (formatStr == null) {
             return false;
         }
+        return fractionOfSecondByFormat.computeIfAbsent(formatStr, DataFormatter::hasFractionOfSecond);
+    }
+
+    private static boolean hasFractionOfSecond(String formatStr) {
         return fractionOfSecond.matcher(formatStr.replaceAll("\"[^\"]*\"", "")).find();
     }
 

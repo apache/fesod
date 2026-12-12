@@ -80,5 +80,15 @@ under the License.
                 </exclusion>
             </exclusions>
         </dependency>
+        <dependency>
+            <groupId>org.burningwave</groupId>
+            <artifactId>reflection</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.github.toolfactory</groupId>
+            <artifactId>jvm-driver</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>

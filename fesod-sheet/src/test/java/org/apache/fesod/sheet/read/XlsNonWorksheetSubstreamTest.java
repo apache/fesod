@@ -28,6 +28,7 @@ import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.apache.commons.io.IOUtils;
 import org.apache.fesod.sheet.FesodSheet;
 import org.apache.fesod.sheet.context.AnalysisContext;
 import org.apache.fesod.sheet.event.AnalysisEventListener;
@@ -114,7 +115,7 @@ public class XlsNonWorksheetSubstreamTest extends AbstractExcelTest {
 
         POIFSFileSystem fs = new POIFSFileSystem(new ByteArrayInputStream(original));
         ByteArrayOutputStream workbookStream = new ByteArrayOutputStream();
-        fs.createDocumentInputStream("Workbook").transferTo(workbookStream);
+        IOUtils.copy(fs.createDocumentInputStream("Workbook"), workbookStream);
         fs.close();
 
         ByteBuffer buf = ByteBuffer.wrap(workbookStream.toByteArray()).order(ByteOrder.LITTLE_ENDIAN);

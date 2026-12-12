@@ -404,10 +404,20 @@ class DataFormatterTest {
         Assertions.assertEquals(expected, formatter.format(new BigDecimal(data), dataFormat, pattern));
     }
 
-    @Test
-    void keepsFractionOfSecondInMultiPartDatePatterns() {
-        Assertions.assertEquals(
-                "12:00:00.123", format("1.5000014236111112", (short) 1707, "[>=1]hh:mm:ss.000;\"negative\""));
+    /**
+     * A multi-section date format is formatted by {@code CellFormat}, which asks for the date instead of the serial,
+     * so that path has to keep the fraction too. Only a date cell gets there: a condition in the first section keeps
+     * the pattern from being recognised as a date on its own, so that row relies on a built-in date index.
+     */
+    @ParameterizedTest(name = DATE_PATTERN_AND_RESULT)
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "1.5000014236111112 |   14 | [>=1]hh:mm:ss.000;\"negative\"    | 12:00:00.123",
+                "1.5000014236111112 | 1707 | hh:mm:ss.000;\"negative\";\"zero\" | 12:00:00.123",
+            })
+    void keepsFractionOfSecondInMultiPartDatePatterns(String data, short dataFormat, String pattern, String expected) {
+        Assertions.assertEquals(expected, format(data, dataFormat, pattern));
     }
 
     @Test

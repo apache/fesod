@@ -22,6 +22,8 @@ package org.apache.fesod.sheet.i18n;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
 import org.apache.fesod.sheet.util.Validate;
 
 /**
@@ -70,5 +72,12 @@ public class StaticMessageSource extends AbstractMessageSource {
     @Override
     protected String doResolveCode(String code, Locale locale) {
         return cachedMessages.get(new CachedMessageKey(locale, code));
+    }
+
+    @EqualsAndHashCode
+    @AllArgsConstructor
+    protected static final class CachedMessageKey {
+        final Locale locale;
+        final String code;
     }
 }

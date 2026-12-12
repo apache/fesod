@@ -22,15 +22,19 @@ package org.apache.fesod.sheet.i18n;
 import java.util.Locale;
 import org.apache.fesod.sheet.exception.NoSuchMessageException;
 import org.apache.fesod.sheet.testkit.Tags;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 
 /**
  * Tests {@link StaticMessageSource}.
  */
 @Tag(Tags.UNIT)
+@ResourceLock(Resources.LOCALE)
 class StaticMessageSourceTest {
 
     private static final String GREETING = "msg.greeting";
@@ -40,12 +44,21 @@ class StaticMessageSourceTest {
     private static final String CIRCULAR_B = "msg.circular.b";
 
     private StaticMessageSource source;
+    private Locale prevDefaultLocale;
 
     @BeforeEach
     void setUp() {
+        prevDefaultLocale = Locale.getDefault();
         Locale.setDefault(Locale.ENGLISH);
 
         source = new StaticMessageSource();
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (prevDefaultLocale != null) {
+            Locale.setDefault(prevDefaultLocale);
+        }
     }
 
     @Test
@@ -93,9 +106,20 @@ class StaticMessageSourceTest {
     }
 
     @Test
+    void shouldKeepUnresolvedReferenceLiteral() {
+        Assertions.assertEquals("Hello {no.such.code}!", source.interpolate("Hello {no.such.code}!", Locale.ENGLISH));
+    }
+
+    @Test
     void shouldFailFastOnNestedParametersInTemplate() {
         Assertions.assertThrows(
                 IllegalArgumentException.class, () -> source.interpolate("Hello {msg.{msg.kind}}!", Locale.ENGLISH));
+    }
+
+    @Test
+    void shouldFailFastOnUnclosedParameterInTemplate() {
+        Assertions.assertThrows(
+                IllegalArgumentException.class, () -> source.interpolate("Hello {msg.name!", Locale.ENGLISH));
     }
 
     @Test

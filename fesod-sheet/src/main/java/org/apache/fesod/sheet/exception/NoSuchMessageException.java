@@ -27,10 +27,11 @@ import java.util.Locale;
 public class NoSuchMessageException extends ExcelRuntimeException {
 
     public NoSuchMessageException(String code, Locale locale) {
-        super("No message found under code '" + code + "' for locale '" + locale + "'.");
+        super("No message found under code '" + code + "' for locale '"
+                + (locale == null ? Locale.getDefault() : locale) + "'.");
     }
 
     public NoSuchMessageException(String code) {
-        super("No message found under code '" + code + "' for locale '" + Locale.getDefault() + "'.");
+        this(code, Locale.getDefault());
     }
 }

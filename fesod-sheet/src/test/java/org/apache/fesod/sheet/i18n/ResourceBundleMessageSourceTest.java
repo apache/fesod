@@ -31,15 +31,19 @@ import java.util.PropertyResourceBundle;
 import java.util.ResourceBundle;
 import org.apache.fesod.sheet.exception.NoSuchMessageException;
 import org.apache.fesod.sheet.testkit.Tags;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 
 /**
  * Tests {@link ResourceBundleMessageSource}.
  */
 @Tag(Tags.UNIT)
+@ResourceLock(Resources.LOCALE)
 class ResourceBundleMessageSourceTest {
 
     private static final String BASENAME = "i18n.messages";
@@ -55,12 +59,21 @@ class ResourceBundleMessageSourceTest {
     private static final String UNKNOWN_CODE = "fesod.msg.unknown";
 
     private ResourceBundleMessageSource source;
+    private Locale prevDefaultLocale;
 
     @BeforeEach
     void setUp() {
+        prevDefaultLocale = Locale.getDefault();
         Locale.setDefault(Locale.ENGLISH);
         // Ensure UTF-8 encoding when loading properties files on JDK 8 (which defaults to ISO-8859-1)
         source = new ResourceBundleMessageSource(BASENAME, new UTF8ResourceBundleControl());
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (prevDefaultLocale != null) {
+            Locale.setDefault(prevDefaultLocale);
+        }
     }
 
     @Test

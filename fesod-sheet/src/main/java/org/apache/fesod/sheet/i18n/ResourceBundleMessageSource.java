@@ -48,62 +48,66 @@ public class ResourceBundleMessageSource extends AbstractMessageSource {
     private final ResourceBundle.Control control;
 
     /**
+     * The class loader used to load resource bundles.
+     */
+    private final ClassLoader classLoader;
+
+    /**
      * Cache to hold loaded ResourceBundles.
      */
     private final Map<Locale, ResourceBundleHolder> cachedBundles = new ConcurrentHashMap<>();
 
-    /**
-     * Cache to hold resolved messages.
-     */
-    private final Map<CachedMessageKey, MessageHolder> cachedMessages = new ConcurrentHashMap<>();
-
     public ResourceBundleMessageSource() {
-        this(DEFAULT_BASE_NAME, false, null);
+        this(DEFAULT_BASE_NAME);
     }
 
     public ResourceBundleMessageSource(String baseName) {
-        this(baseName, false, null);
+        this(baseName, false);
     }
 
     public ResourceBundleMessageSource(String baseName, boolean useCodeAsDefault) {
-        this(baseName, useCodeAsDefault, null);
+        this(baseName, useCodeAsDefault, null, null);
     }
 
     public ResourceBundleMessageSource(String baseName, ResourceBundle.Control control) {
-        this(baseName, false, control);
+        this(baseName, false, null, control);
     }
 
-    public ResourceBundleMessageSource(String baseName, boolean useCodeAsDefault, ResourceBundle.Control control) {
+    public ResourceBundleMessageSource(
+            String baseName, boolean useCodeAsDefault, ClassLoader classLoader, ResourceBundle.Control control) {
         Validate.notBlank(baseName, "Base name must not be empty");
 
         this.baseName = baseName;
+        this.classLoader = classLoader == null ? getDefaultClassLoader() : classLoader;
         this.control = control;
         setUseCodeAsDefaultMessage(useCodeAsDefault);
     }
 
     @Override
     protected String doResolveCode(String code, Locale locale) {
-        CachedMessageKey key = new CachedMessageKey(locale, code);
-        MessageHolder holder = cachedMessages.get(key);
-        if (holder != null) {
-            return holder.message;
-        }
-
         ResourceBundle bundle = getResourceBundle(locale);
-        if (bundle == null) {
-            cachedMessages.put(key, MessageHolder.NONE);
+        if (bundle == null || !bundle.containsKey(code)) {
             return null;
         }
 
-        holder = getMessageHolder(bundle, code);
-        cachedMessages.put(key, holder);
-        return holder.message;
+        try {
+            return bundle.getString(code);
+        } catch (MissingResourceException ex) {
+            return null;
+        }
     }
 
     /**
      * Returns a ResourceBundle for the given locale and baseName.
      */
     private ResourceBundle getResourceBundle(Locale locale) {
+        if (hasTtlPolicy(locale)) {
+            try {
+                return doGetBundle(locale);
+            } catch (MissingResourceException ex) {
+                return null;
+            }
+        }
         ResourceBundleHolder holder = this.cachedBundles.get(locale);
         if (holder != null) {
             return holder.bundle;
@@ -119,28 +123,23 @@ public class ResourceBundleMessageSource extends AbstractMessageSource {
     }
 
     private ResourceBundle doGetBundle(Locale locale) throws MissingResourceException {
-        ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
-        if (classLoader == null) {
-            classLoader = ResourceBundleMessageSource.class.getClassLoader();
-        }
         if (control == null) {
             return ResourceBundle.getBundle(baseName, locale, classLoader);
         }
         return ResourceBundle.getBundle(baseName, locale, classLoader, control);
     }
 
-    /**
-     * Returns the message value for the specified key.
-     */
-    private MessageHolder getMessageHolder(ResourceBundle bundle, String key) {
-        if (!bundle.containsKey(key)) {
-            return MessageHolder.NONE;
+    private static ClassLoader getDefaultClassLoader() {
+        ClassLoader result = Thread.currentThread().getContextClassLoader();
+        if (result == null) {
+            return ResourceBundleMessageSource.class.getClassLoader();
         }
-        try {
-            return new MessageHolder(bundle.getString(key));
-        } catch (MissingResourceException ex) {
-            return MessageHolder.NONE;
-        }
+        return result;
+    }
+
+    private boolean hasTtlPolicy(Locale locale) {
+        return control != null
+                && control.getTimeToLive(baseName, locale) != ResourceBundle.Control.TTL_NO_EXPIRATION_CONTROL;
     }
 
     @RequiredArgsConstructor
@@ -148,12 +147,5 @@ public class ResourceBundleMessageSource extends AbstractMessageSource {
         static final ResourceBundleHolder NONE = new ResourceBundleHolder(null);
 
         final ResourceBundle bundle;
-    }
-
-    @RequiredArgsConstructor
-    private static class MessageHolder {
-        static final MessageHolder NONE = new MessageHolder(null);
-
-        final String message;
     }
 }

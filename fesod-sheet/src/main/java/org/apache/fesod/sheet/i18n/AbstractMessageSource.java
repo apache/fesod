@@ -22,8 +22,6 @@ package org.apache.fesod.sheet.i18n;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
-import lombok.AllArgsConstructor;
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
@@ -107,18 +105,26 @@ public abstract class AbstractMessageSource implements MessageSource {
             return message;
         }
 
-        StringBuilder buf = new StringBuilder(message);
+        int length = message.length();
+        StringBuilder builder = new StringBuilder(length);
         int startIndex = -1;
 
-        for (int i = 0; i < buf.length(); i++) {
-            char c = buf.charAt(i);
+        for (int i = 0; i < length; i++) {
+            char c = message.charAt(i);
 
             // Handle redundant escape characters
-            if (c == ESCAPE && i + 1 < buf.length()) {
-                char next = buf.charAt(i + 1);
-                if (next == PREFIX || next == SUFFIX || next == ESCAPE) {
-                    buf.deleteCharAt(i);
-                    continue;
+            if (c == ESCAPE) {
+                if (startIndex != -1) {
+                    throw new IllegalArgumentException(String.format(
+                            "The message template '%s' contains illegal escape character inside parameter", message));
+                }
+                if (i + 1 < length) {
+                    char next = message.charAt(i + 1);
+                    if (next == PREFIX || next == SUFFIX || next == ESCAPE) {
+                        builder.append(next);
+                        i++;
+                        continue;
+                    }
                 }
             }
             if (c == PREFIX) {
@@ -128,35 +134,31 @@ public abstract class AbstractMessageSource implements MessageSource {
                 }
                 startIndex = i;
             } else if (c == SUFFIX && startIndex != -1) {
-                int endIndex = i;
-                String parameter = buf.substring(startIndex + 1, endIndex);
-
-                if (!visitedParameters.add(parameter)) {
-                    throw new IllegalArgumentException("Circular reference detected: '{"
-                            + String.join(" -> ", visitedParameters) + " -> " + parameter + "}'");
-                }
-
-                try {
-                    String value = getMessageInternal(parameter, locale, visitedParameters);
-
-                    if (value != null) {
-                        buf.replace(startIndex, endIndex + 1, value);
-                        i = startIndex + value.length() - 1;
-                    }
-                } finally {
-                    visitedParameters.remove(parameter);
-                }
-
+                builder.append(resolveParameter(message.substring(startIndex + 1, i), locale, visitedParameters));
                 startIndex = -1;
+            } else if (startIndex == -1) {
+                builder.append(c);
             }
         }
-        return buf.toString();
+
+        if (startIndex != -1) {
+            throw new IllegalArgumentException(
+                    String.format("The message template '%s' contains unclosed parameter", message));
+        }
+        return builder.toString();
     }
 
-    @EqualsAndHashCode
-    @AllArgsConstructor
-    protected static final class CachedMessageKey {
-        final Locale locale;
-        final String code;
+    private String resolveParameter(String parameter, Locale locale, Set<String> visitedParameters) {
+        if (!visitedParameters.add(parameter)) {
+            throw new IllegalArgumentException("Circular reference detected: '{"
+                    + String.join(" -> ", visitedParameters) + " -> " + parameter + "}'");
+        }
+
+        try {
+            String value = getMessageInternal(parameter, locale, visitedParameters);
+            return value != null ? value : PREFIX + parameter + SUFFIX;
+        } finally {
+            visitedParameters.remove(parameter);
+        }
     }
 }

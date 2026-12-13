@@ -59,6 +59,8 @@ public class BofRecordHandler extends AbstractXlsRecordHandler {
                 // Chart, Excel 4 macro and VB module substreams carry their own BOUNDSHEET entry, so they occupy a
                 // slot in the sheet list even though their records must not be read: consume the slot and skip the
                 // substream, otherwise every following worksheet pairs with the wrong sheet.
+                // The worksheet and these three are all the BOF types that carry a BOUNDSHEET entry, and the list
+                // here has to stay that way: a BOF type belongs here exactly when it carries one.
                 initReadSheetDataList(xlsReadWorkbookHolder);
                 Integer skippedSheetIndex = xlsReadWorkbookHolder.getReadSheetIndex();
                 if (skippedSheetIndex == null) {

@@ -26,6 +26,8 @@
 package org.apache.fesod.sheet.converter;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
@@ -48,7 +50,14 @@ import org.apache.fesod.sheet.testkit.Tags;
 import org.apache.fesod.sheet.testkit.base.AbstractExcelTest;
 import org.apache.fesod.sheet.testkit.enums.ExcelFormat;
 import org.apache.fesod.sheet.testkit.params.ExcelFormatSource;
+import org.apache.fesod.sheet.testkit.params.FormatScope;
+import org.apache.fesod.sheet.util.DateUtils;
+import org.apache.poi.hssf.usermodel.HSSFWorkbook;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 
@@ -61,6 +70,13 @@ import org.junit.jupiter.params.ParameterizedTest;
 public class CamelCaseFieldAnnotationTest extends AbstractExcelTest {
 
     private static final Date DATE = new GregorianCalendar(2024, Calendar.JANUARY, 31).getTime();
+
+    @BeforeEach
+    void clearDateDetectionCache() {
+        // The date-detection cache is keyed by format index alone, and the first custom format of a workbook
+        // always takes the same index, whatever earlier tests stored for it.
+        DateUtils.removeThreadLocalCache();
+    }
 
     /**
      * Adds a prefix on write and removes it on read.
@@ -143,5 +159,40 @@ public class CamelCaseFieldAnnotationTest extends AbstractExcelTest {
         Assertions.assertEquals(DATE, rows.get(0).getDate());
         Assertions.assertEquals(DATE, rows.get(0).getSDate());
         Assertions.assertEquals("value", rows.get(0).getXName());
+    }
+
+    @ParameterizedTest
+    @ExcelFormatSource(FormatScope.BINARY)
+    void fillAppliesTheAnnotationsOfAFieldWhoseNameDiffersInTheBeanMap(ExcelFormat format) throws Exception {
+        File file = createTempFile(format);
+        CamelCaseFieldData data = new CamelCaseFieldData();
+        data.setDate(DATE);
+        data.setSDate(DATE);
+        data.setXName("value");
+
+        FesodSheet.write(file).withTemplate(template(format)).sheet().doFill(data);
+
+        List<Map<Integer, String>> rows =
+                FesodSheet.read(file).sheet().headRowNumber(0).doReadSync();
+        Map<Integer, String> row = rows.get(0);
+        Assertions.assertEquals("20240131", row.get(0));
+        Assertions.assertEquals("20240131", row.get(1));
+        Assertions.assertEquals("converted:value", row.get(2));
+    }
+
+    /**
+     * A sheet whose three cells hold one variable each, named the way the bean map exposes the fields.
+     */
+    private File template(ExcelFormat format) throws Exception {
+        File template = createTempFile("camelCaseTemplate", format);
+        try (Workbook workbook = format == ExcelFormat.XLS ? new HSSFWorkbook() : new XSSFWorkbook();
+                OutputStream out = new FileOutputStream(template)) {
+            Row row = workbook.createSheet("Sheet1").createRow(0);
+            row.createCell(0).setCellValue("{date}");
+            row.createCell(1).setCellValue("{SDate}");
+            row.createCell(2).setCellValue("{XName}");
+            workbook.write(out);
+        }
+        return template;
     }
 }

@@ -217,21 +217,17 @@ public class FileUtils {
             return;
         }
         // Delete symbolic links and NTFS junctions (reported as "other") directly without traversing targets
-        if (attributes.isSymbolicLink() || attributes.isOther() || attributes.isRegularFile()) {
+        if (attributes.isSymbolicLink() || attributes.isOther() || !attributes.isDirectory()) {
             deleteOrWarn(file);
             return;
         }
-        if (attributes.isDirectory()) {
-            File[] childFiles = file.listFiles();
-            if (childFiles == null || childFiles.length == 0) {
-                deleteOrWarn(file);
-                return;
-            }
+        File[] childFiles = file.listFiles();
+        if (childFiles != null) {
             for (File childFile : childFiles) {
                 delete(childFile);
             }
-            deleteOrWarn(file);
         }
+        deleteOrWarn(file);
     }
 
     private static void deleteOrWarn(File file) {

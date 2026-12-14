@@ -27,6 +27,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.UUID;
 import lombok.Getter;
@@ -205,7 +206,7 @@ public class FileUtils {
     /**
      * Attempts to delete a file or recursively delete a directory and its contents.
      * Deletes symbolic links and NTFS junctions without following them.
-     * Logs a warning if {@link Files#deleteIfExists} throws an {@link IOException}.
+     * Ignores missing files and logs a warning for other I/O failures when reading attributes or deleting files.
      *
      * @param file The file or directory to delete.
      */
@@ -213,7 +214,10 @@ public class FileUtils {
         BasicFileAttributes attributes;
         try {
             attributes = Files.readAttributes(file.toPath(), BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+        } catch (NoSuchFileException e) {
+            return;
         } catch (IOException e) {
+            log.warn("Cannot read file attributes: {}", file, e);
             return;
         }
         // Delete symbolic links and NTFS junctions (reported as "other") directly without traversing targets

@@ -105,15 +105,14 @@ public class FileUtils {
      * @throws IOException           If the file is a directory or cannot be read.
      */
     public static FileInputStream openInputStream(final File file) throws IOException {
-        if (file.exists()) {
-            if (file.isDirectory()) {
-                throw new IOException("File '" + file + "' exists but is a directory");
-            }
-            if (!file.canRead()) {
-                throw new IOException("File '" + file + "' cannot be read");
-            }
-        } else {
+        if (!file.exists()) {
             throw new FileNotFoundException("File '" + file + "' does not exist");
+        }
+        if (file.isDirectory()) {
+            throw new IOException("File '" + file + "' exists but is a directory");
+        }
+        if (!file.canRead()) {
+            throw new IOException("File '" + file + "' cannot be read");
         }
         return new FileInputStream(file);
     }

@@ -41,27 +41,29 @@ import org.apache.fesod.sheet.exception.ExcelAnalysisException;
 import org.apache.fesod.sheet.exception.ExcelCommonException;
 import org.apache.poi.util.TempFile;
 
+/**
+ * File I/O and temporary file management for spreadsheet processing.
+ */
 @Slf4j
 public class FileUtils {
     public static final String POI_FILES = "poifiles";
     public static final String EX_CACHE = "excache";
+
     /**
-     * If a server has multiple projects in use at the same time, a directory with the same name will be created under
-     * the temporary directory, but each project is run by a different user, so there is a permission problem, so each
-     * project creates a unique UUID as a separate Temporary Files.
+     * A UUID helps avoid permission conflicts between applications sharing the system temporary directory.
      */
     @Getter
     @Setter
     private static String tempFilePrefix =
             System.getProperty(TempFile.JAVA_IO_TMPDIR) + File.separator + UUID.randomUUID() + File.separator;
     /**
-     * Used to store poi temporary files.
+     * Changing this path has no effect on the directory used by {@link FesodTempFileCreationStrategy}.
      */
     @Getter
     @Setter
     private static String poiFilesPath = tempFilePrefix + POI_FILES + File.separator;
     /**
-     * Used to store easy excel temporary files.
+     * Path prefix for Fesod cache directories. Include a trailing file separator.
      */
     @Getter
     @Setter
@@ -72,17 +74,16 @@ public class FileUtils {
     private FileUtils() {}
 
     static {
-        // Create a temporary directory in advance
         File tempFile = new File(tempFilePrefix);
         createDirectory(tempFile);
         tempFile.deleteOnExit();
-        // Initialize the cache directory
         File cacheFile = new File(cachePath);
         createDirectory(cacheFile);
     }
 
     /**
-     * Reads the contents of a file into a byte array. The file is always closed.
+     * Reads the file into a single byte array and closes the input stream.
+     * The file size must fit in an {@code int}.
      *
      * @param file The file to read.
      * @return The contents of the file.
@@ -96,13 +97,7 @@ public class FileUtils {
     }
 
     /**
-     * Opens a {@link FileInputStream} for the specified file, providing better error messages than simply calling
-     * <code>new FileInputStream(file)</code>.
-     * <p>
-     * At the end of the method either the stream will be successfully opened, or an exception will have been thrown.
-     * <p>
-     * An exception is thrown if the file does not exist. An exception is thrown if the file object exists but is a
-     * directory. An exception is thrown if the file exists but cannot be read.
+     * Opens the file for reading. The caller must close the returned stream.
      *
      * @param file The file to open.
      * @return A new input stream for the file.
@@ -124,11 +119,11 @@ public class FileUtils {
     }
 
     /**
-     * Copies the input stream into the file, then closes the stream.
+     * Copies the input stream into the file and closes the stream even if the copy fails.
      *
      * @param file        The file to write, created or overwritten.
      * @param inputStream The stream to copy from.
-     * @throws ExcelAnalysisException If the file cannot be written or the stream cannot be closed.
+     * @throws ExcelAnalysisException If the copy fails or closing the input stream throws an {@link IOException}.
      */
     public static void writeToFile(File file, InputStream inputStream) {
         writeToFile(file, inputStream, true);
@@ -136,14 +131,12 @@ public class FileUtils {
 
     /**
      * Copies the input stream into the file.
-     * <p>
-     * If both the copy and closing the stream fail, the copy failure is thrown and the close failure is attached
-     * to it as suppressed.
      *
      * @param file             The file to write, created or overwritten.
      * @param inputStream      The stream to copy from.
-     * @param closeInputStream Whether to close the stream afterwards; it stays open when {@code false}.
-     * @throws ExcelAnalysisException If the file cannot be written, or the stream should be closed and cannot be.
+     * @param closeInputStream If {@code true}, close the input stream even if the copy fails.
+     *                         If {@code false}, leave it open.
+     * @throws ExcelAnalysisException If the copy fails or closing the input stream throws an {@link IOException}.
      */
     public static void writeToFile(File file, InputStream inputStream, boolean closeInputStream) {
         if (!closeInputStream) {
@@ -157,9 +150,6 @@ public class FileUtils {
         }
     }
 
-    /**
-     * Copies the input stream into the file without closing the stream.
-     */
     private static void copyToFile(File file, InputStream inputStream) {
         try (OutputStream outputStream = Files.newOutputStream(file.toPath())) {
             int bytesRead;
@@ -173,14 +163,15 @@ public class FileUtils {
     }
 
     /**
-     * Installs {@link FesodTempFileCreationStrategy} as the strategy POI uses to create its temporary files.
+     * Replaces POI's global temporary file strategy with {@link FesodTempFileCreationStrategy}.
+     * The strategy creates the directory on first use.
      */
     public static void createPoiFilesDirectory() {
         TempFile.setTempFileCreationStrategy(new FesodTempFileCreationStrategy());
     }
 
     /**
-     * Creates a new, uniquely named directory under the cache path.
+     * Creates a uniquely named cache directory.
      *
      * @return The created directory.
      * @throws ExcelCommonException If the directory cannot be created.
@@ -203,7 +194,7 @@ public class FileUtils {
     }
 
     /**
-     * Creates the directory, including any missing parents, unless it already exists.
+     * Creates the directory and any missing parents. Existing paths are accepted even if they are files.
      *
      * @param directory The directory to create.
      * @return The same directory.
@@ -217,9 +208,9 @@ public class FileUtils {
     }
 
     /**
-     * Deletes the file, or the directory and everything in it.
-     * <p>
-     * Best effort: anything that cannot be deleted is logged as a warning, never thrown.
+     * Attempts to delete a file or recursively delete a directory and its contents.
+     * Traversal can follow symbolic links to directories.
+     * Logs a warning if {@link Files#deleteIfExists} throws an {@link IOException}.
      *
      * @param file The file or directory to delete.
      */

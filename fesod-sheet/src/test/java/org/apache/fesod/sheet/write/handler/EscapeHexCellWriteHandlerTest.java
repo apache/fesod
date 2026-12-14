@@ -22,6 +22,7 @@ package org.apache.fesod.sheet.write.handler;
 import org.apache.fesod.sheet.enums.CellDataTypeEnum;
 import org.apache.fesod.sheet.metadata.data.WriteCellData;
 import org.apache.fesod.sheet.testkit.Tags;
+import org.apache.fesod.sheet.util.XlsxEscapeUtils;
 import org.apache.fesod.sheet.write.handler.impl.EscapeHexCellWriteHandler;
 import org.apache.poi.hssf.usermodel.HSSFCell;
 import org.apache.poi.xssf.streaming.SXSSFCell;
@@ -87,11 +88,13 @@ class EscapeHexCellWriteHandlerTest {
     }
 
     /**
-     * Escaping is not idempotent: an already-escaped literal is escaped again
+     * Escaping is not idempotent: an already-escaped literal is escaped again. The underscore that closes the first
+     * sequence opens the second one, and it is escaped as well, so a reader gives the text back as it went in.
      */
     @Test
     void afterCellDataConverted_escapesAnAlreadyEscapedSequenceAgain() {
-        Assertions.assertEquals("_x005F_x005F_x0041_", escape("_x005F_x0041_"));
+        Assertions.assertEquals("_x005F_x005F_x005F_x0041_", escape("_x005F_x0041_"));
+        Assertions.assertEquals("_x005F_x0041_", XlsxEscapeUtils.utfDecode(escape("_x005F_x0041_")));
     }
 
     @Test

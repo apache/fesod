@@ -55,7 +55,7 @@ public class XlsxEscapeUtils {
     private static final boolean[] HEX_TABLE = new boolean[128];
 
     private static final String ESCAPE_PREFIX = "_x";
-    private static final String ESCAPED_PREFIX = "_x005F_x";
+    private static final String ESCAPED_UNDERSCORE = "_x005F_";
     private static final int PREFIX_LENGTH = ESCAPE_PREFIX.length();
     private static final int HEX_DIGIT_COUNT = 4;
 
@@ -66,8 +66,12 @@ public class XlsxEscapeUtils {
     }
 
     /**
-     * Replaces every {@code _xHHHH_} sequence with {@code _x005F_xHHHH_} so a reader decodes the literal back
-     * instead of the character the sequence names. The write half of {@link #utfDecode(String)}.
+     * Escapes the underscore that opens every {@code _xHHHH_} sequence, replacing it with {@code _x005F_}, so a
+     * reader decodes the literal back instead of the character the sequence names. The write half of
+     * {@link #utfDecode(String)}.
+     * <p>
+     * A sequence can start on the underscore that closes the one before, as in {@code _x005F_x0041_}. That
+     * underscore is escaped as well, so the text comes back from a reader as it went in.
      *
      * @param originalString the string to escape
      * @return the escaped string, or the input unchanged when it holds no escape sequence
@@ -96,16 +100,15 @@ public class XlsxEscapeUtils {
                 if (result == null) {
                     result = new StringBuilder(length + 64);
                 }
-                // Append content since the previous match, then the escaped pattern
+                // Append the text up to the opening underscore, then that underscore escaped. The rest of the
+                // sequence is copied with the text that follows it.
                 result.append(originalString, lastEnd, patternIndex);
-                result.append(ESCAPED_PREFIX);
-                result.append(originalString, hexStart, suffixIndex);
-                result.append('_');
-                lastEnd = patternEnd;
-                searchStart = patternEnd;
-            } else {
-                searchStart = hexStart;
+                result.append(ESCAPED_UNDERSCORE);
+                lastEnd = patternIndex + 1;
             }
+            // The scan goes on right after the opening underscore, so that the closing one is examined too: it
+            // can open the next sequence.
+            searchStart = hexStart;
         }
 
         // No valid patterns found

@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -285,7 +285,13 @@ public class NumberUtils {
             decimalFormat = new DecimalFormat(format, DecimalFormatSymbols.getInstance(locale));
             formatCache.put(format, decimalFormat);
         }
-        if (decimalFormat.getRoundingMode() != roundingMode) {
+        // The cached format is shared per pattern, so an explicit mode from an earlier call must not
+        // leak into calls that request none: a null rounding mode restores the DecimalFormat default.
+        if (roundingMode == null) {
+            if (decimalFormat.getRoundingMode() != RoundingMode.HALF_EVEN) {
+                decimalFormat.setRoundingMode(RoundingMode.HALF_EVEN);
+            }
+        } else if (decimalFormat.getRoundingMode() != roundingMode) {
             decimalFormat.setRoundingMode(roundingMode);
         }
         return decimalFormat;

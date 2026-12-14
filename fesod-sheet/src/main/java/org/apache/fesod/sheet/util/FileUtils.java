@@ -17,12 +17,6 @@
  * under the License.
  */
 
-/*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
- *
- * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
- */
-
 package org.apache.fesod.sheet.util;
 
 import java.io.File;
@@ -32,6 +26,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
@@ -208,17 +204,24 @@ public class FileUtils {
 
     /**
      * Attempts to delete a file or recursively delete a directory and its contents.
-     * Traversal can follow symbolic links to directories.
+     * Deletes symbolic links and NTFS junctions without following them.
      * Logs a warning if {@link Files#deleteIfExists} throws an {@link IOException}.
      *
      * @param file The file or directory to delete.
      */
     public static void delete(File file) {
-        if (file.isFile()) {
+        BasicFileAttributes attributes;
+        try {
+            attributes = Files.readAttributes(file.toPath(), BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+        } catch (IOException e) {
+            return;
+        }
+        // Delete symbolic links and NTFS junctions (reported as "other") directly without traversing targets
+        if (attributes.isSymbolicLink() || attributes.isOther() || attributes.isRegularFile()) {
             deleteOrWarn(file);
             return;
         }
-        if (file.isDirectory()) {
+        if (attributes.isDirectory()) {
             File[] childFiles = file.listFiles();
             if (childFiles == null || childFiles.length == 0) {
                 deleteOrWarn(file);

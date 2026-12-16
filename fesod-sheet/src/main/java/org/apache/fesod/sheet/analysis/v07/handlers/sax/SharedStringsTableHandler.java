@@ -63,11 +63,11 @@ public class SharedStringsTableHandler extends DefaultHandler {
             ignoredElementDepth++;
             return;
         }
-        if (!isSpreadsheetNamespace(uri)) {
+        if (!SpreadsheetXml.isSupportedNamespace(uri)) {
             ignoredElementDepth = 1;
             return;
         }
-        String tagName = tagName(localName, name);
+        String tagName = SpreadsheetXml.tagName(localName, name);
         if (tagName == null) {
             return;
         }
@@ -93,10 +93,10 @@ public class SharedStringsTableHandler extends DefaultHandler {
             ignoredElementDepth--;
             return;
         }
-        if (!isSpreadsheetNamespace(uri)) {
+        if (!SpreadsheetXml.isSupportedNamespace(uri)) {
             return;
         }
-        String tagName = tagName(localName, name);
+        String tagName = SpreadsheetXml.tagName(localName, name);
         if (tagName == null) {
             return;
         }
@@ -134,23 +134,5 @@ public class SharedStringsTableHandler extends DefaultHandler {
             currentElementData = new StringBuilder();
         }
         currentElementData.append(ch, start, length);
-    }
-
-    private static String tagName(String localName, String name) {
-        if (localName != null && !localName.isEmpty()) {
-            return localName;
-        }
-        if (name == null) {
-            return null;
-        }
-        int prefixIndex = name.indexOf(':');
-        if (prefixIndex >= 0) {
-            return name.substring(prefixIndex + 1);
-        }
-        return name;
-    }
-
-    private static boolean isSpreadsheetNamespace(String uri) {
-        return uri == null || ExcelXmlConstants.NAMESPACE_SPREADSHEETML.equals(uri);
     }
 }

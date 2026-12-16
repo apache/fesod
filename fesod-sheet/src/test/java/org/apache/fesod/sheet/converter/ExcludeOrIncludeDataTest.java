@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -145,6 +145,46 @@ public class ExcludeOrIncludeDataTest extends AbstractExcelTest {
         Assertions.assertEquals("column2", record.get(1));
         Assertions.assertEquals("column3", record.get(2));
         Assertions.assertEquals("column1", record.get(3));
+    }
+
+    @ParameterizedTest
+    @ExcelFormatSource
+    void includeIndexOrder_with_not_included_leading_columns(ExcelFormat format) throws Exception {
+        File file = createTempFile(format);
+        List<Integer> includeColumnIndexes = new ArrayList<>();
+        includeColumnIndexes.add(3);
+        includeColumnIndexes.add(1);
+        FesodSheet.write(file, ExcludeOrIncludeData.class)
+                .includeColumnIndexes(includeColumnIndexes)
+                .orderByIncludeColumn(true)
+                .sheet()
+                .doWrite(data());
+        List<Map<Integer, String>> dataMap = FesodSheet.read(file).sheet().doReadSync();
+        Assertions.assertEquals(1, dataMap.size());
+        Map<Integer, String> record = dataMap.get(0);
+        Assertions.assertEquals(2, record.size());
+        Assertions.assertEquals("column4", record.get(0));
+        Assertions.assertEquals("column2", record.get(1));
+    }
+
+    @ParameterizedTest
+    @ExcelFormatSource
+    void includeIndexOrder_with_not_included_trailing_columns(ExcelFormat format) throws Exception {
+        File file = createTempFile(format);
+        List<Integer> includeColumnIndexes = new ArrayList<>();
+        includeColumnIndexes.add(2);
+        includeColumnIndexes.add(0);
+        FesodSheet.write(file, ExcludeOrIncludeData.class)
+                .includeColumnIndexes(includeColumnIndexes)
+                .orderByIncludeColumn(true)
+                .sheet()
+                .doWrite(data());
+        List<Map<Integer, String>> dataMap = FesodSheet.read(file).sheet().doReadSync();
+        Assertions.assertEquals(1, dataMap.size());
+        Map<Integer, String> record = dataMap.get(0);
+        Assertions.assertEquals(2, record.size());
+        Assertions.assertEquals("column3", record.get(0));
+        Assertions.assertEquals("column1", record.get(1));
     }
 
     @ParameterizedTest

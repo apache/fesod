@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -220,24 +220,17 @@ public class CsvExcelReadExecutor implements ExcelReadExecutor {
         Iterator<String> cellIterator = record.iterator();
         int columnIndex = 0;
         Boolean autoTrim =
-                csvReadContext.csvReadWorkbookHolder().globalConfiguration().getAutoTrim();
+                csvReadContext.currentReadHolder().globalConfiguration().getAutoTrim();
         Boolean autoStrip =
-                csvReadContext.csvReadWorkbookHolder().globalConfiguration().getAutoStrip();
-        List<Integer> includeColumnIndexes =
-                csvReadContext.readSheetHolder().getReadSheet().getColumnIndexes();
+                csvReadContext.currentReadHolder().globalConfiguration().getAutoStrip();
 
         while (cellIterator.hasNext()) {
             String cellString = cellIterator.next();
             int currentColumnIndex = columnIndex++;
-            int targetColumnIndex;
 
-            if (includeColumnIndexes == null) {
-                targetColumnIndex = currentColumnIndex;
-            } else {
-                targetColumnIndex = includeColumnIndexes.indexOf(currentColumnIndex);
-                if (targetColumnIndex < 0) {
-                    continue;
-                }
+            Integer targetColumnIndex = csvReadContext.readSheetHolder().determineTargetColumnIndex(currentColumnIndex);
+            if (targetColumnIndex == null) {
+                continue;
             }
 
             ReadCellData<String> readCellData = new ReadCellData<>();

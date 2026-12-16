@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -26,7 +26,7 @@
 package org.apache.fesod.sheet.analysis.v07.handlers;
 
 import java.math.BigDecimal;
-import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.fesod.common.util.PositionUtils;
 import org.apache.fesod.common.util.StringUtils;
 import org.apache.fesod.sheet.constant.ExcelXmlConstants;
@@ -37,12 +37,14 @@ import org.apache.fesod.sheet.exception.ExcelAnalysisException;
 import org.apache.fesod.sheet.metadata.GlobalConfiguration;
 import org.apache.fesod.sheet.metadata.data.ReadCellData;
 import org.apache.fesod.sheet.read.metadata.holder.xlsx.XlsxReadSheetHolder;
+import org.apache.fesod.sheet.util.XlsxEscapeUtils;
 import org.xml.sax.Attributes;
 
 /**
  * Cell Handler
  *
  */
+@Slf4j
 public class CellTagHandler extends AbstractXlsxTagHandler {
 
     private static final int DEFAULT_FORMAT_INDEX = 0;
@@ -74,7 +76,18 @@ public class CellTagHandler extends AbstractXlsxTagHandler {
         if (StringUtils.isEmpty(dateFormatIndex)) {
             dateFormatIndexInteger = DEFAULT_FORMAT_INDEX;
         } else {
-            dateFormatIndexInteger = Integer.parseInt(dateFormatIndex);
+            try {
+                dateFormatIndexInteger = Integer.parseInt(dateFormatIndex);
+            } catch (NumberFormatException e) {
+                // A malformed style index (e.g. produced by third-party tools) must not abort the
+                // whole file read. Treat it like a missing style index and use the default format.
+                log.warn(
+                        "Invalid style index '{}'; falling back to default format index {}.",
+                        dateFormatIndex,
+                        DEFAULT_FORMAT_INDEX,
+                        e);
+                dateFormatIndexInteger = DEFAULT_FORMAT_INDEX;
+            }
         }
 
         xlsxReadSheetHolder
@@ -86,20 +99,11 @@ public class CellTagHandler extends AbstractXlsxTagHandler {
     public void endElement(XlsxReadContext xlsxReadContext, String name) {
         XlsxReadSheetHolder xlsxReadSheetHolder = xlsxReadContext.xlsxReadSheetHolder();
         ReadCellData<?> tempCellData = xlsxReadSheetHolder.getTempCellData();
-        int targetColumnIndex = 0;
 
-        List<Integer> includeColumnIndexes =
-                xlsxReadContext.readSheetHolder().getReadSheet().getColumnIndexes();
-
-        if (includeColumnIndexes == null) {
-            targetColumnIndex = xlsxReadSheetHolder.getColumnIndex();
-        } else {
-            // if it's a target column, rewrite the cell's internal index
-            targetColumnIndex = includeColumnIndexes.indexOf(xlsxReadSheetHolder.getColumnIndex());
-            if (targetColumnIndex < 0) {
-
-                return;
-            }
+        Integer targetColumnIndex =
+                xlsxReadContext.readSheetHolder().determineTargetColumnIndex(xlsxReadSheetHolder.getColumnIndex());
+        if (targetColumnIndex == null) {
+            return;
         }
 
         StringBuilder tempData = xlsxReadSheetHolder.getTempData();
@@ -116,6 +120,10 @@ public class CellTagHandler extends AbstractXlsxTagHandler {
                 tempCellData.setStringValue(stringValue);
                 break;
             case DIRECT_STRING:
+                // Undo the '_xHHHH_' escapes of characters XML forbids
+                tempCellData.setStringValue(XlsxEscapeUtils.utfDecode(tempDataString));
+                tempCellData.setType(CellDataTypeEnum.STRING);
+                break;
             case ERROR:
                 tempCellData.setStringValue(tempDataString);
                 tempCellData.setType(CellDataTypeEnum.STRING);

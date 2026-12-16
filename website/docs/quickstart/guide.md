@@ -24,26 +24,23 @@ title: 'Guide'
 
 ## Compatibility Information
 
-The following table lists the minimum Java language version requirements for each version of the Apache Fesod(
-Incubating) library:
+The following table lists the minimum Java language version requirements for each version of the Apache Fesod
+library:
 
 | Version          | JDK Version Support Range | Notes                    |
 |------------------|---------------------------|--------------------------|
+| 2.1.0-incubating | JDK8 - JDK25              | Apache Incubator release |
 | 2.0.2-incubating | JDK8 - JDK25              | Apache Incubator release |
 | 2.0.1-incubating | JDK8 - JDK25              | Apache Incubator release |
 | 2.0.0-incubating | JDK8 - JDK25              | NA(not available)        |
-| 1.3.x            | JDK8 - JDK25              | Non-Apache release       |
-| 1.2.x            | JDK8 - JDK21              | Non-Apache release       |
-| 1.1.x            | JDK8 - JDK21              | Non-Apache release       |
-| 1.0.x            | JDK8 - JDK21              | Non-Apache release       |
 
-We strongly recommend using the latest version of Apache Fesod(Incubating), as performance optimizations, bug fixes, and
+We strongly recommend using the latest version of Apache Fesod, as performance optimizations, bug fixes, and
 new features
 in the latest version will enhance your experience.
 
 ### Dependencies
 
-Apache Fesod(Incubating) uses the following key dependencies:
+Apache Fesod uses the following key dependencies:
 
 - **Apache POI 5.5.1** - For Excel file processing
 - **Apache Commons CSV 1.14.1** - For CSV file support
@@ -66,7 +63,7 @@ If you are using Maven for project building, add the following configuration in 
 <dependency>
     <groupId>org.apache.fesod</groupId>
     <artifactId>fesod-sheet</artifactId>
-    <version>2.0.2-incubating</version>
+    <version>2.1.0-incubating</version>
 </dependency>
 ```
 
@@ -76,6 +73,6 @@ If you are using Gradle for project building, add the following configuration in
 
 ```gradle
 dependencies {
-    implementation 'org.apache.fesod:fesod-sheet:2.0.2-incubating'
+    implementation 'org.apache.fesod:fesod-sheet:2.1.0-incubating'
 }
 ```

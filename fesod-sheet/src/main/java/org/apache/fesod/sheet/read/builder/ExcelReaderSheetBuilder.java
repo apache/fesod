@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -119,13 +119,13 @@ public class ExcelReaderSheetBuilder extends AbstractExcelReaderParameterBuilder
      * @return
      */
     public ExcelReaderSheetBuilder includeColumnIndexes(List<Integer> columnIndexes) {
-        readSheet.setColumnIndexes(columnIndexes);
+        readSheet.setIncludeColumnIndexes(columnIndexes);
         return this;
     }
 
     public ExcelReaderSheetBuilder includeColumnIndexesIfNotNull(List<Integer> columnIndexes) {
         if (Objects.nonNull(columnIndexes)) {
-            readSheet.setColumnIndexes(columnIndexes);
+            readSheet.setIncludeColumnIndexes(columnIndexes);
         }
         return this;
     }

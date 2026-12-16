@@ -3,6 +3,23 @@ id: 'pojo'
 title: '实体类'
 ---
 
+<!--
+- Licensed to the Apache Software Foundation (ASF) under one or more
+- contributor license agreements.  See the NOTICE file distributed with
+- this work for additional information regarding copyright ownership.
+- The ASF licenses this file to You under the Apache License, Version 2.0
+- (the "License"); you may not use this file except in compliance with
+- the License.  You may obtain a copy of the License at
+-
+-   http://www.apache.org/licenses/LICENSE-2.0
+-
+- Unless required by applicable law or agreed to in writing, software
+- distributed under the License is distributed on an "AS IS" BASIS,
+- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- See the License for the specific language governing permissions and
+- limitations under the License.
+-->
+
 # POJO
 
 本章节将介绍通过设置 POJO 来读取数据的使用
@@ -45,6 +62,9 @@ public void indexOrNameRead() {
             .doRead();
 }
 ```
+
+使用 includeColumnIndexes 时的注意事项：
+如果在读取器上配置了 includeColumnIndexes（例如选择原始列 [0, 2, 4]），解析后的列会被重新映射为连续的索引（0, 1, 2）。请确保 @ExcelProperty(index = ...) 中的索引对应的是重新映射后的列索引，而非原始文件中的列索引。
 
 ---
 

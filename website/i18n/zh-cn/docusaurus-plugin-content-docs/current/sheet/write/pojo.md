@@ -3,6 +3,23 @@ id: 'pojo'
 title: '实体类'
 ---
 
+<!--
+- Licensed to the Apache Software Foundation (ASF) under one or more
+- contributor license agreements.  See the NOTICE file distributed with
+- this work for additional information regarding copyright ownership.
+- The ASF licenses this file to You under the Apache License, Version 2.0
+- (the "License"); you may not use this file except in compliance with
+- the License.  You may obtain a copy of the License at
+-
+-   http://www.apache.org/licenses/LICENSE-2.0
+-
+- Unless required by applicable law or agreed to in writing, software
+- distributed under the License is distributed on an "AS IS" BASIS,
+- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- See the License for the specific language governing permissions and
+- limitations under the License.
+-->
+
 # POJO
 
 本章节将介绍通过设置 POJO 来写入。
@@ -218,7 +235,7 @@ public void orderByIncludeColumnWrite() {
 
 ### 概述
 
-直接使用 `List<List<String>>` 定义头和数据写入，无需创建实体类。
+直接使用 `HeadBuilder` 定义头和数据写入，无需创建实体类。
 
 ### 代码示例
 
@@ -228,16 +245,9 @@ public void noModelWrite() {
     String fileName = "noModelWrite" + System.currentTimeMillis() + ".xlsx";
 
     FesodSheet.write(fileName)
-        .head(head()) // 动态头
+        .head(HeadBuilder.forSimple("字符串标题", "数字标题", "日期标题")) // 动态头
         .sheet("无对象写入")
         .doWrite(dataList());
-}
-
-private List<List<String>> head() {
-    return Arrays.asList(
-        Collections.singletonList("字符串标题"),
-        Collections.singletonList("数字标题"),
-        Collections.singletonList("日期标题"));
 }
 
 private List<List<Object>> dataList() {

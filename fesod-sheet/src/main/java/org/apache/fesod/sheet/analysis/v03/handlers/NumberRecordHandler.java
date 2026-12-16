@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -43,8 +43,14 @@ public class NumberRecordHandler extends AbstractXlsRecordHandler implements Ign
     @Override
     public void processRecord(XlsReadContext xlsReadContext, Record record) {
         NumberRecord nr = (NumberRecord) record;
+
+        Integer targetColumnIndex = xlsReadContext.readSheetHolder().determineTargetColumnIndex(nr.getColumn());
+        if (targetColumnIndex == null) {
+            return;
+        }
+
         ReadCellData<?> cellData =
-                ReadCellData.newInstanceOriginal(BigDecimal.valueOf(nr.getValue()), nr.getRow(), (int) nr.getColumn());
+                ReadCellData.newInstanceOriginal(BigDecimal.valueOf(nr.getValue()), nr.getRow(), targetColumnIndex);
         short dataFormat = (short) xlsReadContext
                 .xlsReadWorkbookHolder()
                 .getFormatTrackingHSSFListener()
@@ -59,7 +65,7 @@ public class NumberRecordHandler extends AbstractXlsRecordHandler implements Ign
                         .getFormatString(nr),
                 xlsReadContext.readSheetHolder().getGlobalConfiguration().getLocale()));
         cellData.setDataFormatData(dataFormatData);
-        xlsReadContext.xlsReadSheetHolder().getCellMap().put((int) nr.getColumn(), cellData);
+        xlsReadContext.xlsReadSheetHolder().getCellMap().put(targetColumnIndex, cellData);
         xlsReadContext.xlsReadSheetHolder().setTempRowType(RowTypeEnum.DATA);
     }
 }

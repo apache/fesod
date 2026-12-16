@@ -3,6 +3,23 @@ id: 'head'
 title: '表头'
 ---
 
+<!--
+- Licensed to the Apache Software Foundation (ASF) under one or more
+- contributor license agreements.  See the NOTICE file distributed with
+- this work for additional information regarding copyright ownership.
+- The ASF licenses this file to You under the Apache License, Version 2.0
+- (the "License"); you may not use this file except in compliance with
+- the License.  You may obtain a copy of the License at
+-
+-   http://www.apache.org/licenses/LICENSE-2.0
+-
+- Unless required by applicable law or agreed to in writing, software
+- distributed under the License is distributed on an "AS IS" BASIS,
+- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- See the License for the specific language governing permissions and
+- limitations under the License.
+-->
+s
 # 表头
 
 本章节将介绍写入电子表格中的表头数据。
@@ -73,13 +90,8 @@ public void complexHeadWrite() {
 public void dynamicHeadWrite() {
     String fileName = "dynamicHeadWrite" + System.currentTimeMillis() + ".xlsx";
 
-    List<List<String>> head = Arrays.asList(
-            Collections.singletonList("动态字符串标题"),
-            Collections.singletonList("动态数字标题"),
-            Collections.singletonList("动态日期标题"));
-
     FesodSheet.write(fileName)
-            .head(head)
+            .head(HeadBuilder.forSimple("动态字符串标题", "动态数字标题", "动态日期标题"))
             .sheet()
             .doWrite(data());
 }
@@ -127,15 +139,12 @@ public void dynamicHeadWrite() {
 public void dynamicHeadWriteWithStrategy() {
     String fileName = "dynamicHeadWrite" + System.currentTimeMillis() + ".xlsx";
 
-    List<List<String>> head = Arrays.asList(
-        Arrays.asList("主标题", "编号", "编号"),
-        Arrays.asList("主标题", "A 组", "姓名"),
-        Arrays.asList("主标题", "A 组", "年龄"),
-        Arrays.asList("主标题", "B 组", "姓名"),
-        Arrays.asList("主标题", "B 组", "年龄"));
-
     FesodSheet.write(fileName)
-        .head(head)
+        .head(builder -> builder.column("主标题", "编号", "编号")
+                .column("主标题", "A 组", "姓名")
+                .column("主标题", "A 组", "年龄")
+                .column("主标题", "B 组", "姓名")
+                .column("主标题", "B 组", "年龄"))
         .headerMergeStrategy(HeaderMergeStrategy.FULL_RECTANGLE)
         .sheet()
         .doWrite(data());

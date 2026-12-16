@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -38,7 +38,7 @@ import org.apache.fesod.sheet.write.metadata.WriteTable;
  */
 @Getter
 @Setter
-@EqualsAndHashCode
+@EqualsAndHashCode(exclude = "parentWriteSheetHolder")
 public class WriteTableHolder extends AbstractWriteHolder {
     /***
      * poi sheet

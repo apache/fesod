@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -27,10 +27,16 @@ package org.apache.fesod.sheet.context;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.fesod.common.util.ListUtils;
 import org.apache.fesod.common.util.StringUtils;
 import org.apache.fesod.sheet.enums.HeaderMergeStrategy;
@@ -489,6 +495,38 @@ public class WriteContextImpl implements WriteContext {
             return;
         }
         finished = true;
+
+        // executes the callback after all sheets has been fully written.
+        boolean shouldSkip = onException && !writeWorkbookHolder.getWriteExcelOnException();
+        Map<Integer, WriteSheetHolder> writeSheetHolderMap =
+                shouldSkip ? null : writeWorkbookHolder.getHasBeenInitializedSheetIndexMap();
+        if (MapUtils.isNotEmpty(writeSheetHolderMap)) {
+            if (MapUtils.size(writeSheetHolderMap) == 1) {
+                SheetWriteHandlerContext sheetWriteHandlerContext =
+                        WriteHandlerUtils.createSheetWriteHandlerContext(this);
+                WriteHandlerUtils.afterSheetDispose(sheetWriteHandlerContext);
+            } else {
+                List<Integer> sheetNos = writeSheetHolderMap.keySet().stream()
+                        .filter(Objects::nonNull)
+                        .sorted()
+                        .collect(Collectors.toList());
+
+                for (Integer sheetNo : sheetNos) {
+                    WriteSheetHolder holder = writeSheetHolderMap.get(sheetNo);
+                    if (Objects.nonNull(holder)) {
+                        // switch context
+                        this.writeSheetHolder = holder;
+                        this.writeTableHolder = null;
+                        this.currentWriteHolder = holder;
+
+                        SheetWriteHandlerContext sheetWriteHandlerContext =
+                                WriteHandlerUtils.createSheetWriteHandlerContext(this);
+                        WriteHandlerUtils.afterSheetDispose(sheetWriteHandlerContext);
+                    }
+                }
+            }
+        }
+
         WriteHandlerUtils.afterWorkbookDispose(writeWorkbookHolder.getWorkbookWriteHandlerContext());
         if (writeWorkbookHolder == null) {
             return;
@@ -505,7 +543,8 @@ public class WriteContextImpl implements WriteContext {
             try {
                 isOutputStreamEncrypt = doOutputStreamEncrypt07();
             } catch (Throwable t) {
-                throwable = t;
+                throwable = recordFailure(throwable, t);
+                writeExcel = false;
             }
         }
         if (!isOutputStreamEncrypt) {
@@ -515,7 +554,7 @@ public class WriteContextImpl implements WriteContext {
                 }
                 writeWorkbookHolder.getWorkbook().close();
             } catch (Throwable t) {
-                throwable = t;
+                throwable = recordFailure(throwable, t);
             }
         }
         try {
@@ -524,20 +563,29 @@ public class WriteContextImpl implements WriteContext {
                 ((SXSSFWorkbook) workbook).dispose();
             }
         } catch (Throwable t) {
-            throwable = t;
+            throwable = recordFailure(throwable, t);
         }
         try {
             if (writeWorkbookHolder.getAutoCloseStream() && writeWorkbookHolder.getOutputStream() != null) {
                 writeWorkbookHolder.getOutputStream().close();
             }
         } catch (Throwable t) {
-            throwable = t;
+            throwable = recordFailure(throwable, t);
         }
         if (writeExcel && !isOutputStreamEncrypt) {
             try {
                 doFileEncrypt07();
             } catch (Throwable t) {
-                throwable = t;
+                Throwable failure = t;
+                File file = writeWorkbookHolder.getFile();
+                try {
+                    Files.deleteIfExists(file.toPath());
+                } catch (IOException e) {
+                    failure =
+                            new ExcelGenerateException("Can not delete unencrypted file: " + file.getAbsolutePath(), t);
+                    failure.addSuppressed(e);
+                }
+                throwable = recordFailure(throwable, failure);
             }
         }
         try {
@@ -545,7 +593,7 @@ public class WriteContextImpl implements WriteContext {
                 writeWorkbookHolder.getTempTemplateInputStream().close();
             }
         } catch (Throwable t) {
-            throwable = t;
+            throwable = recordFailure(throwable, t);
         }
         clearEncrypt03();
         removeThreadLocalCache();
@@ -555,6 +603,19 @@ public class WriteContextImpl implements WriteContext {
         if (log.isDebugEnabled()) {
             log.debug("Finished write.");
         }
+    }
+
+    /**
+     * Returns the first recorded failure, attaching any later one to it as a suppressed exception.
+     */
+    private static Throwable recordFailure(Throwable recorded, Throwable t) {
+        if (recorded == null) {
+            return t;
+        }
+        if (t != null && recorded != t) {
+            recorded.addSuppressed(t);
+        }
+        return recorded;
     }
 
     /**
@@ -633,24 +694,16 @@ public class WriteContextImpl implements WriteContext {
             return false;
         }
         File tempXlsx = FileUtils.createTmpFile(UUID.randomUUID() + ".xlsx");
-        FileOutputStream tempFileOutputStream = new FileOutputStream(tempXlsx);
         try {
-            writeWorkbookHolder.getWorkbook().write(tempFileOutputStream);
-        } finally {
-            try {
-                writeWorkbookHolder.getWorkbook().close();
-                tempFileOutputStream.close();
-            } catch (Exception e) {
-                if (!tempXlsx.delete()) {
-                    throw new ExcelGenerateException("Can not delete temp File!");
-                }
-                throw e;
+            try (FileOutputStream tempFileOutputStream = new FileOutputStream(tempXlsx);
+                    Workbook workbook = writeWorkbookHolder.getWorkbook()) {
+                workbook.write(tempFileOutputStream);
             }
-        }
-        try (POIFSFileSystem fileSystem = openFileSystemAndEncrypt(tempXlsx)) {
-            fileSystem.writeFilesystem(writeWorkbookHolder.getOutputStream());
+            try (POIFSFileSystem fileSystem = openFileSystemAndEncrypt(tempXlsx)) {
+                fileSystem.writeFilesystem(writeWorkbookHolder.getOutputStream());
+            }
         } finally {
-            if (!tempXlsx.delete()) {
+            if (tempXlsx.exists() && !tempXlsx.delete()) {
                 throw new ExcelGenerateException("Can not delete temp File!");
             }
         }

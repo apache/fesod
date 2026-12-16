@@ -1,7 +1,24 @@
 ---
 id: 'sheet'
-title: 'Sheet'
+title: 'Sheet 页'
 ---
+
+<!--
+- Licensed to the Apache Software Foundation (ASF) under one or more
+- contributor license agreements.  See the NOTICE file distributed with
+- this work for additional information regarding copyright ownership.
+- The ASF licenses this file to You under the Apache License, Version 2.0
+- (the "License"); you may not use this file except in compliance with
+- the License.  You may obtain a copy of the License at
+-
+-   http://www.apache.org/licenses/LICENSE-2.0
+-
+- Unless required by applicable law or agreed to in writing, software
+- distributed under the License is distributed on an "AS IS" BASIS,
+- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- See the License for the specific language governing permissions and
+- limitations under the License.
+-->
 
 # Sheet 页
 
@@ -77,3 +94,42 @@ public void exceptionRead() {
 
 > 微软 Excel 中，Sheet 有“普通隐藏(xlSheetHidden)”和“绝对隐藏(xlSheetVeryHidden)”两种状态，绝对隐藏可通过 `VBA` 来设置，此时隐藏的
 > Sheet 无法通过“取消隐藏”的操作来取消。
+
+---
+
+## 读取指定列
+
+### 概述
+
+通过设置 `includeColumnIndexes` 参数，可以指定只读取 Sheet 中的某些列。未选中的列会在解析过程中被跳过，且目标列会被重新映射为从 0 开始的连续索引。
+
+> **注意：** 该功能同时支持 `.xlsx` (OOXML) 和 `.xls` (BIFF8 / Excel 97–2003) 文件格式。
+
+### 代码示例
+
+```java
+@Test
+public void readSpecificColumns() {
+    // 同时支持 .xlsx 和 .xls 格式
+    String fileName = "path/to/demo.xls";
+
+    // 指定需要读取的列索引（从 0 开始，例如 0, 2, 4 代表 A, C, E 列）
+    List<Integer> includeColumnIndexes = Arrays.asList(0, 2, 4);
+
+    // 方案 1
+    try (ExcelReader excelReader = FesodSheet.read(fileName, DemoData.class, new DemoDataListener()).build()) {
+        ReadSheet readSheet = FesodSheet.readSheet(0, "Sheet1", targetColumns).build();
+        excelReader.read(readSheet);
+    }
+
+    // 方案 2
+    try (ExcelReader excelReader = FesodSheet.read(fileName).build()) {
+        ReadSheet readSheet = FesodSheet.readSheet(0)
+                .head(DemoData.class)
+                .includeColumnIndexes(includeColumnIndexes)
+                .registerReadListener(new DemoDataListener())
+                .build();
+        excelReader.read(readSheet);
+    }
+}
+```

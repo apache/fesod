@@ -1,7 +1,7 @@
 ---
 sidebar_position: 1
 title: From FastExcel
-description: Complete migration guide for transitioning from cn.idev FastExcel to Apache Fesod (Incubating)
+description: Complete migration guide for transitioning from cn.idev FastExcel to Apache Fesod
 keywords: [fesod, migration, fastexcel, apache, excel, upgrade]
 ---
 
@@ -22,17 +22,17 @@ keywords: [fesod, migration, fastexcel, apache, excel, upgrade]
 - limitations under the License.
 -->
 
-# Migration Guide: FastExcel to Apache Fesod (Incubating)
+# Migration Guide: FastExcel to Apache Fesod
 
 ## Overview
 
-This guide provides a comprehensive roadmap for migrating applications from cn.idev FastExcel library to Apache Fesod (Incubating). Apache Fesod (Incubating) is the evolution of this project, now under the Apache Software Foundation (Incubating), offering the same high-performance Excel processing capabilities with enhanced community support and long-term sustainability.
+This guide provides a comprehensive roadmap for migrating applications from cn.idev FastExcel library to Apache Fesod. Apache Fesod is the evolution of this project, now a Top-Level Project of the Apache Software Foundation, offering the same high-performance Excel processing capabilities with enhanced community support and long-term sustainability.
 
 ### Why Migrate?
 
-- **Apache Software Foundation Support**: Apache Fesod (Incubating) is now part of the Apache Software Foundation, ensuring long-term maintenance and community-driven development
+- **Apache Software Foundation Support**: Apache Fesod is now a Top-Level Project of the Apache Software Foundation, ensuring long-term maintenance and community-driven development
 - **Seamless Transition**: The API remains virtually identical, requiring minimal code changes
-- **Enhanced Branding**: Unified naming conventions under the Apache Fesod (Incubating) umbrella
+- **Enhanced Branding**: Unified naming conventions under the Apache Fesod umbrella
 - **Continued Innovation**: Access to future enhancements and features under active Apache governance
 - **Backward Compatibility**: Deprecated aliases (FastExcel) are temporarily maintained for gradual migration
 
@@ -53,12 +53,12 @@ The core API, annotations, and processing logic remain unchanged, ensuring a low
 
 ### Step 1: Update Dependencies
 
-Replace your existing dependency with Apache Fesod (Incubating):
+Replace your existing dependency with Apache Fesod:
 
 | Source                          | GroupId          | ArtifactId  | Version           |
 |---------------------------------|------------------|-------------|-------------------|
 | **cn.idev FastExcel**           | cn.idev.excel    | fastexcel   | 1.3.0             |
-| **Apache Fesod (Incubating)** ✅ | org.apache.fesod | fesod-sheet | 2.0.2-incubating+ |
+| **Apache Fesod** ✅              | org.apache.fesod | fesod-sheet | 2.1.0-incubating+ |
 
 **Maven:**
 
@@ -78,7 +78,7 @@ After:
 <dependency>
     <groupId>org.apache.fesod</groupId>
     <artifactId>fesod-sheet</artifactId>
-    <version>2.0.2-incubating</version>
+    <version>2.1.0-incubating</version>
 </dependency>
 ```
 
@@ -93,14 +93,14 @@ implementation 'cn.idev.excel:fastexcel:1.3.0'
 After:
 
 ```gradle
-implementation 'org.apache.fesod:fesod-sheet:2.0.2-incubating'
+implementation 'org.apache.fesod:fesod-sheet:2.1.0-incubating'
 ```
 
 > **Note**: The `fesod-sheet` module is the core module for Excel/CSV processing. It automatically includes the necessary dependencies (`fesod-common` and `fesod-shaded`).
 
 ### Step 2: Package Import Updates
 
-Update all import statements to use the new Apache Fesod (Incubating) package structure.
+Update all import statements to use the new Apache Fesod package structure.
 
 **Core Entry Classes Replacements:**
 
@@ -214,6 +214,11 @@ After all specific replacements above, scan for any remaining wildcard imports:
 | `import cn.idev.excel.`          | `import org.apache.fesod.sheet.` |
 | `import org.apache.fesod.excel.` | `import org.apache.fesod.sheet.` |
 
+> **Note**: The wildcard rule must **not** be applied to `cn.idev.excel.util.*`
+> imports. Those utility classes moved to the `fesod-common` module, not to
+> `org.apache.fesod.sheet` — update them to `org.apache.fesod.common.util`
+> instead (see Step 4).
+
 ### Step 3: Entry class rename (STRONGLY RECOMMENDED)
 
 `FastExcel` and `FastExcelFactory` compile in Fesod but are `@Deprecated` and
@@ -273,6 +278,74 @@ In Fesod, the naming policy is defined in
 
 If no file references `ByFastExcelCGLIB`, skip this phase entirely.
 
+### Step 4: Class and module changes (check when upgrading)
+
+Beyond the entry classes, a few helper classes were renamed or moved to another
+module during the donation, and Fesod ships features that FastExcel 1.3 does
+not have. Scan your codebase for the names below and update only the ones you
+actually reference.
+
+#### Renamed helper classes
+
+| Before (FastExcel 1.3.0)                              | After (Fesod)                                                   |
+|-------------------------------------------------------|-----------------------------------------------------------------|
+| `cn.idev.excel.constant.FastExcelConstants`            | `org.apache.fesod.sheet.constant.FesodSheetConstants`           |
+| `cn.idev.excel.util.FastExcelTempFileCreationStrategy` | `org.apache.fesod.sheet.util.FesodTempFileCreationStrategy`     |
+| `cn.idev.excel.util.BeanMapUtils.FastExcelNamingPolicy` | `org.apache.fesod.sheet.util.BeanMapUtils.FesodSheetNamingPolicy` |
+
+#### Utility classes moved to fesod-common
+
+The following utility classes moved from `cn.idev.excel.util` to
+`org.apache.fesod.common.util`. Update their imports if your code uses them
+directly (for example in custom converters or strategies). If you already
+applied the wildcard rule in Step 2, double-check that these imports were not
+rewritten to `org.apache.fesod.sheet.util`:
+
+| Class           | Before               | After                          |
+|-----------------|----------------------|--------------------------------|
+| `StringUtils`   | `cn.idev.excel.util` | `org.apache.fesod.common.util` |
+| `IoUtils`       | `cn.idev.excel.util` | `org.apache.fesod.common.util` |
+| `MapUtils`      | `cn.idev.excel.util` | `org.apache.fesod.common.util` |
+| `ListUtils`     | `cn.idev.excel.util` | `org.apache.fesod.common.util` |
+| `BooleanUtils`  | `cn.idev.excel.util` | `org.apache.fesod.common.util` |
+| `IntUtils`      | `cn.idev.excel.util` | `org.apache.fesod.common.util` |
+| `MemberUtils`   | `cn.idev.excel.util` | `org.apache.fesod.common.util` |
+| `PositionUtils` | `cn.idev.excel.util` | `org.apache.fesod.common.util` |
+
+#### New Fesod-only features
+
+The following features did not exist in FastExcel 1.3.0. They are worth knowing
+about when migrating, but require no action unless you want to use them:
+
+- **`@FreezePane`** (`org.apache.fesod.sheet.annotation.write.style.FreezePane`):
+  class-level annotation that freezes rows and/or columns when writing a sheet
+  (`colSplit`, `rowSplit`, `leftmostColumn`, `topRow`).
+- **URL image security** (`org.apache.fesod.sheet.converters.url`):
+  `UrlImageFetchPolicy` (built with `SchemePolicy` and `CidrBlock`) guards the
+  built-in URL image converter against SSRF. Since 2.1.0-incubating, remote URL
+  image fetching is **disabled by default**: you must enable it with an explicit
+  exact-host allowlist (`allowedHosts`, no wildcards) via
+  `UrlImageConverter.setFetchPolicy(...)`. Allowlisted hosts are still limited
+  to `http`/`https` and public network addresses unless private networks, hosts
+  or CIDRs are also allowlisted, and redirects (`maxRedirects`) and image size
+  (`maxImageBytes`) are capped. If your FastExcel code wrote `URL` image fields,
+  configure the policy at application startup; otherwise the write fails with
+  an `IOException` (`Remote URL image fetching is disabled`). See
+  [URL Sources](../sheet/write/image.md#url-sources) and the
+  [Security Model](/community/security-model).
+- **String image converters** (`org.apache.fesod.sheet.converters.string`):
+  `StringBase64ImageConverter` (base64 values, optional `data:` prefix) and
+  `StringPathnameImageConverter` (local file path) make the string-to-image
+  conversion explicit, in addition to the legacy `StringImageConverter`.
+- **`HeadBuilder` / `DefaultHeadBuilder`** (`org.apache.fesod.sheet.metadata`):
+  fluent header construction for No-Bean mode, e.g.
+  `FesodSheet.write(pathname).head(builder -> builder.column("ID", 2).columns("User Info", sub -> sub.column("Name").column("Age")))`.
+- **`HeaderMergeStrategy`** (`org.apache.fesod.sheet.enums.HeaderMergeStrategy`):
+  explicit control over header merging — `NONE`, `HORIZONTAL_ONLY`,
+  `VERTICAL_ONLY`, `FULL_RECTANGLE`, `AUTO` — set via
+  `headerMergeStrategy(...)` on the write builder, superseding the boolean
+  `automaticMergeHead` switch.
+
 ---
 
 ## Migration Strategies
@@ -283,7 +356,7 @@ Utilize the deprecated alias classes for a phased migration approach.
 
 **Phase 1: Dependency Update Only**
 
-- Update Maven/Gradle dependency to Apache Fesod (Incubating)
+- Update Maven/Gradle dependency to Apache Fesod
 - Keep using FastExcel classes (now deprecated aliases)
 - Update package imports only
 - Run comprehensive tests to verify compatibility
@@ -312,8 +385,8 @@ Utilize the deprecated alias classes for a phased migration approach.
 
 ## Conclusion
 
-Migrating from cn.idev FastExcel to Apache Fesod (Incubating) is a straightforward process due to the high degree of API compatibility and backward-compatible deprecated aliases. The primary effort involves updating dependency declarations and package imports, with minimal to no logic changes required.
+Migrating from cn.idev FastExcel to Apache Fesod is a straightforward process due to the high degree of API compatibility and backward-compatible deprecated aliases. The primary effort involves updating dependency declarations and package imports, with minimal to no logic changes required.
 
 The gradual migration strategy, supported by the temporary deprecated aliases (FastExcel, FastExcelFactory), allows teams to migrate at their own pace while maintaining full functionality.
 
-By following this guide, organizations can seamlessly transition to Apache Fesod (Incubating) and benefit from the long-term sustainability and community support of the Apache Software Foundation ecosystem.
+By following this guide, organizations can seamlessly transition to Apache Fesod and benefit from the long-term sustainability and community support of the Apache Software Foundation ecosystem.

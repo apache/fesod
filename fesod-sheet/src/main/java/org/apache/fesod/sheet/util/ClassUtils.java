@@ -17,19 +17,12 @@
  * under the License.
  */
 
-/*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
- *
- * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
- */
-
 package org.apache.fesod.sheet.util;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -225,13 +218,7 @@ public class ClassUtils {
         if (clazz == null) {
             return null;
         }
-        List<Field> tempFieldList = new ArrayList<>();
-        Class<?> tempClass = clazz;
-        while (tempClass != null) {
-            Collections.addAll(tempFieldList, tempClass.getDeclaredFields());
-            // Get the parent class and give it to yourself
-            tempClass = tempClass.getSuperclass();
-        }
+        List<Field> tempFieldList = FieldUtils.resolveAllFields(clazz);
 
         ContentStyle parentContentStyle = clazz.getAnnotation(ContentStyle.class);
         ContentFontStyle parentContentFontStyle = clazz.getAnnotation(ContentFontStyle.class);
@@ -305,20 +292,8 @@ public class ClassUtils {
     }
 
     private static FieldCache doDeclaredFields(Class<?> clazz, ConfigurationHolder configurationHolder) {
-        List<Field> tempFieldList = new ArrayList<>();
-        Map<String, Field> fieldNameToField = new HashMap<>();
-        Class<?> tempClass = clazz;
-        // Prefer subclass fields, only process the bottom-most (subclass) definition for fields with the same name
-        while (tempClass != null) {
-            for (Field field : tempClass.getDeclaredFields()) {
-                String fieldName = FieldUtils.resolveCglibFieldName(field);
-                if (!fieldNameToField.containsKey(fieldName)) {
-                    fieldNameToField.put(fieldName, field);
-                    tempFieldList.add(field);
-                }
-            }
-            tempClass = tempClass.getSuperclass();
-        }
+        List<Field> tempFieldList = FieldUtils.resolveAllFields(clazz);
+
         ExcelIgnoreUnannotated excelIgnoreUnannotated = clazz.getAnnotation(ExcelIgnoreUnannotated.class);
         Set<String> ignoreSet = new HashSet<>();
         // First collect all field names annotated with ExcelIgnore (including subclass overrides)
@@ -357,6 +332,11 @@ public class ClassUtils {
         // ignore filed
         Map<Integer, FieldWrapper> tempSortedFieldMap = MapUtils.newHashMap();
         int index = 0;
+        // `resortField` maps the column index of a field to its position in `includeColumnIndexes`, so
+        // the fields keep their column index and are not moved forward
+        boolean keepColumnIndex = writeHolder.orderByIncludeColumn()
+                && CollectionUtils.isEmpty(writeHolder.includeColumnFieldNames())
+                && !CollectionUtils.isEmpty(writeHolder.includeColumnIndexes());
         for (Map.Entry<Integer, FieldWrapper> entry : sortedFieldMap.entrySet()) {
             Integer key = entry.getKey();
             FieldWrapper field = entry.getValue();
@@ -371,7 +351,7 @@ public class ClassUtils {
                 indexFieldMap.remove(key);
             } else {
                 // Mandatory sorted fields
-                if (indexFieldMap.containsKey(key)) {
+                if (indexFieldMap.containsKey(key) || keepColumnIndex) {
                     tempSortedFieldMap.put(key, field);
                 } else {
                     // Need to reorder automatically
@@ -579,6 +559,7 @@ public class ClassUtils {
         private Collection<Integer> excludeColumnIndexes;
         private Collection<String> includeColumnFieldNames;
         private Collection<Integer> includeColumnIndexes;
+        private Boolean orderByIncludeColumn;
 
         FieldCacheKey(Class<?> clazz, ConfigurationHolder configurationHolder) {
             this.clazz = clazz;
@@ -588,6 +569,7 @@ public class ClassUtils {
                 this.excludeColumnIndexes = writeHolder.excludeColumnIndexes();
                 this.includeColumnFieldNames = writeHolder.includeColumnFieldNames();
                 this.includeColumnIndexes = writeHolder.includeColumnIndexes();
+                this.orderByIncludeColumn = writeHolder.orderByIncludeColumn();
             }
         }
     }

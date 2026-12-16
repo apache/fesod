@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -41,6 +41,12 @@ public class LabelRecordHandler extends AbstractXlsRecordHandler implements Igno
     @Override
     public void processRecord(XlsReadContext xlsReadContext, Record record) {
         LabelRecord lrec = (LabelRecord) record;
+
+        Integer targetColumnIndex = xlsReadContext.readSheetHolder().determineTargetColumnIndex(lrec.getColumn());
+        if (targetColumnIndex == null) {
+            return;
+        }
+
         String data = lrec.getValue();
         if (data != null) {
             GlobalConfiguration globalConfiguration =
@@ -54,7 +60,7 @@ public class LabelRecordHandler extends AbstractXlsRecordHandler implements Igno
         xlsReadContext
                 .xlsReadSheetHolder()
                 .getCellMap()
-                .put((int) lrec.getColumn(), ReadCellData.newInstance(data, lrec.getRow(), (int) lrec.getColumn()));
+                .put(targetColumnIndex, ReadCellData.newInstance(data, lrec.getRow(), targetColumnIndex));
         xlsReadContext.xlsReadSheetHolder().setTempRowType(RowTypeEnum.DATA);
     }
 }

@@ -1,21 +1,38 @@
 ---
 sidebar_position: 1
 title: 从 FastExcel 迁移
-description: 从 cn.idev FastExcel 迁移到 Apache Fesod (Incubating) 的完整指南
+description: 从 cn.idev FastExcel 迁移到 Apache Fesod 的完整指南
 keywords: [fesod, 迁移, fastexcel, apache, excel, 升级]
 ---
 
-# 迁移指南:从 FastExcel 迁移到 Apache Fesod (Incubating)
+<!--
+- Licensed to the Apache Software Foundation (ASF) under one or more
+- contributor license agreements.  See the NOTICE file distributed with
+- this work for additional information regarding copyright ownership.
+- The ASF licenses this file to You under the Apache License, Version 2.0
+- (the "License"); you may not use this file except in compliance with
+- the License.  You may obtain a copy of the License at
+-
+-   http://www.apache.org/licenses/LICENSE-2.0
+-
+- Unless required by applicable law or agreed to in writing, software
+- distributed under the License is distributed on an "AS IS" BASIS,
+- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- See the License for the specific language governing permissions and
+- limitations under the License.
+-->
+
+# 迁移指南:从 FastExcel 迁移到 Apache Fesod
 
 ## 概述
 
-本指南为从 cn.idev FastExcel 迁移到 Apache Fesod (Incubating) 提供全面的迁移路线。Apache Fesod (Incubating) 是该项目的演进版本，现已成为 Apache 软件基金会(孵化中)的一部分，提供同样的高性能 Excel 处理能力，并具有更强的社区支持和长期可持续性。
+本指南为从 cn.idev FastExcel 迁移到 Apache Fesod 提供全面的迁移路线。Apache Fesod 是该项目的演进版本，现已成为 Apache 软件基金会的顶级项目，提供同样的高性能 Excel 处理能力，并具有更强的社区支持和长期可持续性。
 
 ### 为什么要迁移?
 
-- **Apache 软件基金会支持**：Apache Fesod (Incubating) 现已成为 Apache 软件基金会的一部分，确保长期维护和社区驱动的开发
+- **Apache 软件基金会支持**：Apache Fesod 现已成为 Apache 软件基金会的顶级项目，确保长期维护和社区驱动的开发
 - **无缝过渡**：API 几乎完全相同，只需最少的代码更改
-- **统一品牌**：在 Apache Fesod (Incubating) 下统一的命名规范
+- **统一品牌**：在 Apache Fesod 下统一的命名规范
 - **持续创新**：在 Apache 治理下获得未来的增强和功能
 - **向后兼容**：暂时保留已废弃的别名（FastExcel）以便逐步迁移
 
@@ -36,12 +53,12 @@ keywords: [fesod, 迁移, fastexcel, apache, excel, 升级]
 
 ### 步骤 1：更新依赖
 
-将现有依赖替换为 Apache Fesod (Incubating)：
+将现有依赖替换为 Apache Fesod：
 
 | 来源                              | GroupId          | ArtifactId  | 版本                |
 |---------------------------------|------------------|-------------|-------------------|
 | **cn.idev FastExcel**           | cn.idev.excel    | fastexcel   | 1.3.0             |
-| **Apache Fesod (Incubating)** ✅ | org.apache.fesod | fesod-sheet | 2.0.2-incubating+ |
+| **Apache Fesod** ✅              | org.apache.fesod | fesod-sheet | 2.1.0-incubating+ |
 
 **Maven 配置：**
 
@@ -61,7 +78,7 @@ keywords: [fesod, 迁移, fastexcel, apache, excel, 升级]
 <dependency>
     <groupId>org.apache.fesod</groupId>
     <artifactId>fesod-sheet</artifactId>
-    <version>2.0.2-incubating</version>
+    <version>2.1.0-incubating</version>
 </dependency>
 ```
 
@@ -76,14 +93,14 @@ implementation 'cn.idev.excel:fastexcel:1.3.0'
 修改后：
 
 ```gradle
-implementation 'org.apache.fesod:fesod-sheet:2.0.2-incubating'
+implementation 'org.apache.fesod:fesod-sheet:2.1.0-incubating'
 ```
 
 > **注意**: `fesod-sheet` 模块是 Excel/CSV 处理的核心模块。它会自动引入必要的依赖（`fesod-common` 和 `fesod-shaded`）。
 
 ### 步骤 2：更新包导入
 
-更新所有 import 语句以使用新的 Apache Fesod (Incubating) 包结构。
+更新所有 import 语句以使用新的 Apache Fesod 包结构。
 
 **核心入口类替换：**
 
@@ -197,6 +214,8 @@ implementation 'org.apache.fesod:fesod-sheet:2.0.2-incubating'
 | `import cn.idev.excel.`          | `import org.apache.fesod.sheet.` |
 | `import org.apache.fesod.excel.` | `import org.apache.fesod.sheet.` |
 
+> **注意**：通配符规则**不适用于** `cn.idev.excel.util.*` 的导入。这些工具类迁移到了 `fesod-common` 模块，而不是 `org.apache.fesod.sheet` —— 请改为更新为 `org.apache.fesod.common.util`（参见步骤 4）。
+
 ### 步骤 3：重命名入口类（强烈建议）
 
 `FastExcel` 和 `FastExcelFactory` 在 Fesod 中仍然可以编译，但已被标记为 `@Deprecated` 弃用，
@@ -246,6 +265,43 @@ FastExcel 1.3 曾提供了 `FastExcelFactory` 作为第二个入口类，其 API
 如果找到，请替换为 `ByFesodCGLIB`。 在 Fesod 中，命名策略定义在 `org.apache.fesod.sheet.util.BeanMapUtils.FesodSheetNamingPolicy` 中，其 `getTag()`
 返回 `ByFesodCGLIB`。 如果没有文件引用 `ByFastExcelCGLIB`，请直接跳过此步骤。
 
+### 步骤 4：类名与模块变更（升级时按需检查）
+
+除了入口类之外，捐赠过程中部分辅助类被重命名或迁移到了其他模块，且 Fesod 还包含一些 FastExcel 1.3 没有的功能。请在代码库中搜索以下名称，仅更新你实际引用到的部分。
+
+#### 已重命名的辅助类
+
+| 修改前（FastExcel 1.3.0）                              | 修改后（Fesod）                                                   |
+|-------------------------------------------------------|-----------------------------------------------------------------|
+| `cn.idev.excel.constant.FastExcelConstants`            | `org.apache.fesod.sheet.constant.FesodSheetConstants`           |
+| `cn.idev.excel.util.FastExcelTempFileCreationStrategy` | `org.apache.fesod.sheet.util.FesodTempFileCreationStrategy`     |
+| `cn.idev.excel.util.BeanMapUtils.FastExcelNamingPolicy` | `org.apache.fesod.sheet.util.BeanMapUtils.FesodSheetNamingPolicy` |
+
+#### 迁移到 fesod-common 的工具类
+
+以下工具类已从 `cn.idev.excel.util` 迁移至 `org.apache.fesod.common.util`。如果你的代码直接引用了它们（例如在自定义转换器或策略中），请更新导入路径。如果你在步骤 2 中执行过通配符替换，请复查这些导入没有被误改为 `org.apache.fesod.sheet.util`：
+
+| 类             | 修改前                  | 修改后                          |
+|-----------------|-------------------------|---------------------------------|
+| `StringUtils`   | `cn.idev.excel.util`    | `org.apache.fesod.common.util`  |
+| `IoUtils`       | `cn.idev.excel.util`    | `org.apache.fesod.common.util`  |
+| `MapUtils`      | `cn.idev.excel.util`    | `org.apache.fesod.common.util`  |
+| `ListUtils`     | `cn.idev.excel.util`    | `org.apache.fesod.common.util`  |
+| `BooleanUtils`  | `cn.idev.excel.util`    | `org.apache.fesod.common.util`  |
+| `IntUtils`      | `cn.idev.excel.util`    | `org.apache.fesod.common.util`  |
+| `MemberUtils`   | `cn.idev.excel.util`    | `org.apache.fesod.common.util`  |
+| `PositionUtils` | `cn.idev.excel.util`    | `org.apache.fesod.common.util`  |
+
+#### Fesod 新增功能
+
+以下功能在 FastExcel 1.3.0 中不存在。迁移时值得了解，但除非你想使用它们，否则无需任何操作：
+
+- **`@FreezePane`**（`org.apache.fesod.sheet.annotation.write.style.FreezePane`）：类级注解，写入工作表时冻结行和/或列（`colSplit`、`rowSplit`、`leftmostColumn`、`topRow`）。
+- **URL 图片安全**（`org.apache.fesod.sheet.converters.url`）：`UrlImageFetchPolicy`（由 `SchemePolicy` 和 `CidrBlock` 构建）为内置的 URL 图片转换器提供 SSRF 防护。自 2.1.0-incubating 起，远程 URL 图片获取**默认关闭**，必须通过 `UrlImageConverter.setFetchPolicy(...)` 配置显式的精确主机白名单（`allowedHosts`，不支持通配符）才能启用。白名单内的主机仍只允许 `http`/`https` 与公网地址，除非另外放行私网、主机或 CIDR；重定向次数（`maxRedirects`）与图片大小（`maxImageBytes`）也会受到限制。如果原 FastExcel 代码写出了 `URL` 类型的图片字段，请在应用启动时配置该策略，否则写出会因 `IOException`（`Remote URL image fetching is disabled`）而失败。详见 [URL 来源](../sheet/write/image.md#url-来源)与[安全模型](/community/security-model)。
+- **字符串图片转换器**（`org.apache.fesod.sheet.converters.string`）：`StringBase64ImageConverter`（base64 值，可选 `data:` 前缀）与 `StringPathnameImageConverter`（本地文件路径）将字符串转图片的转换显式化，兼容的 `StringImageConverter` 仍然保留。
+- **`HeadBuilder` / `DefaultHeadBuilder`**（`org.apache.fesod.sheet.metadata`）：无 Bean 模式下的流式表头构建，例如 `FesodSheet.write(pathname).head(builder -> builder.column("ID", 2).columns("User Info", sub -> sub.column("Name").column("Age")))`。
+- **`HeaderMergeStrategy`**（`org.apache.fesod.sheet.enums.HeaderMergeStrategy`）：显式控制表头合并——`NONE`、`HORIZONTAL_ONLY`、`VERTICAL_ONLY`、`FULL_RECTANGLE`、`AUTO`——通过写构建器上的 `headerMergeStrategy(...)` 设置，取代布尔开关 `automaticMergeHead`。
+
 ---
 
 ## 迁移策略
@@ -256,7 +312,7 @@ FastExcel 1.3 曾提供了 `FastExcelFactory` 作为第二个入口类，其 API
 
 **阶段 1：仅更新依赖**
 
-- 将 Maven/Gradle 依赖更新为 Apache Fesod (Incubating)
+- 将 Maven/Gradle 依赖更新为 Apache Fesod
 - 继续使用 FastExcel 类(现为已废弃的别名)
 - 仅更新包导入
 - 运行全面测试以验证兼容性
@@ -285,8 +341,8 @@ FastExcel 1.3 曾提供了 `FastExcelFactory` 作为第二个入口类，其 API
 
 ## 总结
 
-由于高度的 API 兼容性和向后兼容的已废弃别名，从 cn.idev FastExcel 迁移到 Apache Fesod (Incubating) 是一个直接的过程。主要工作涉及更新依赖声明和包导入，几乎不需要或不需要逻辑更改。
+由于高度的 API 兼容性和向后兼容的已废弃别名，从 cn.idev FastExcel 迁移到 Apache Fesod 是一个直接的过程。主要工作涉及更新依赖声明和包导入，几乎不需要或不需要逻辑更改。
 
 渐进式迁移策略得到临时已废弃别名（FastExcel、FastExcelFactory）的支持，允许团队按自己的节奏迁移，同时保持完整功能。
 
-遵循本指南，组织可以无缝过渡到 Apache Fesod (Incubating)，并从 Apache 软件基金会生态系统的长期可持续性和社区支持中受益。
+遵循本指南，组织可以无缝过渡到 Apache Fesod，并从 Apache 软件基金会生态系统的长期可持续性和社区支持中受益。

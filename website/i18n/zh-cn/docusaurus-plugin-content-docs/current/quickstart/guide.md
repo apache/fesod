@@ -3,27 +3,41 @@ id: 'guide'
 title: '指南'
 ---
 
+<!--
+- Licensed to the Apache Software Foundation (ASF) under one or more
+- contributor license agreements.  See the NOTICE file distributed with
+- this work for additional information regarding copyright ownership.
+- The ASF licenses this file to You under the Apache License, Version 2.0
+- (the "License"); you may not use this file except in compliance with
+- the License.  You may obtain a copy of the License at
+-
+-   http://www.apache.org/licenses/LICENSE-2.0
+-
+- Unless required by applicable law or agreed to in writing, software
+- distributed under the License is distributed on an "AS IS" BASIS,
+- WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- See the License for the specific language governing permissions and
+- limitations under the License.
+-->
+
 # 安装
 
 ## 兼容说明
 
-下表列出了各版本 Apache Fesod(Incubating) 基础库对 Java 语言版本最低要求的情况：
+下表列出了各版本 Apache Fesod 基础库对 Java 语言版本最低要求的情况：
 
 | 版本               | jdk版本支持范围    | 备注           |
 |------------------|--------------|--------------|
+| 2.1.0-incubating | jdk8 - jdk25 | Apache 孵化器版本 |
 | 2.0.2-incubating | jdk8 - jdk25 | Apache 孵化器版本 |
 | 2.0.1-incubating | jdk8 - jdk25 | Apache 孵化器版本 |
 | 2.0.0-incubating | jdk8 - jdk25 | NA(无效)       |
-| 1.3.x            | jdk8 - jdk25 | 非 Apache 版本  |
-| 1.2.x            | jdk8 - jdk21 | 非 Apache 版本  |
-| 1.1.x            | jdk8 - jdk21 | 非 Apache 版本  |
-| 1.0.x            | jdk8 - jdk21 | 非 Apache 版本  |
 
-我们强烈建议您使用最新版本的 Apache Fesod(Incubating)，因为最新版本中的性能优化、BUG 修复和新功能都会让您的使用更加方便。
+我们强烈建议您使用最新版本的 Apache Fesod，因为最新版本中的性能优化、BUG 修复和新功能都会让您的使用更加方便。
 
 ### 依赖说明
 
-Apache Fesod(Incubating) 使用了以下核心依赖：
+Apache Fesod 使用了以下核心依赖：
 
 - **Apache POI 5.5.1** - 用于 Excel 文件处理
 - **Apache Commons CSV 1.14.1** - 用于 CSV 文件支持
@@ -45,7 +59,7 @@ Apache Fesod(Incubating) 使用了以下核心依赖：
 <dependency>
     <groupId>org.apache.fesod</groupId>
     <artifactId>fesod-sheet</artifactId>
-    <version>2.0.2-incubating</version>
+    <version>2.1.0-incubating</version>
 </dependency>
 ```
 
@@ -55,6 +69,6 @@ Apache Fesod(Incubating) 使用了以下核心依赖：
 
 ```gradle
 dependencies {
-    implementation 'org.apache.fesod:fesod-sheet:2.0.2-incubating'
+    implementation 'org.apache.fesod:fesod-sheet:2.1.0-incubating'
 }
 ```

@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -39,9 +39,15 @@ public class BlankRecordHandler extends AbstractXlsRecordHandler implements Igno
     @Override
     public void processRecord(XlsReadContext xlsReadContext, Record record) {
         BlankRecord br = (BlankRecord) record;
+
+        Integer targetColumnIndex = xlsReadContext.readSheetHolder().determineTargetColumnIndex(br.getColumn());
+        if (targetColumnIndex == null) {
+            return;
+        }
+
         xlsReadContext
                 .xlsReadSheetHolder()
                 .getCellMap()
-                .put((int) br.getColumn(), ReadCellData.newEmptyInstance(br.getRow(), (int) br.getColumn()));
+                .put(targetColumnIndex, ReadCellData.newEmptyInstance(br.getRow(), targetColumnIndex));
     }
 }

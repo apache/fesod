@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -41,6 +41,7 @@ import org.apache.fesod.sheet.metadata.data.ReadCellData;
 import org.apache.poi.hssf.model.HSSFFormulaParser;
 import org.apache.poi.hssf.record.FormulaRecord;
 import org.apache.poi.hssf.record.Record;
+import org.apache.poi.ss.formula.eval.ErrorEval;
 import org.apache.poi.ss.usermodel.CellType;
 
 /**
@@ -48,15 +49,19 @@ import org.apache.poi.ss.usermodel.CellType;
  */
 @Slf4j
 public class FormulaRecordHandler extends AbstractXlsRecordHandler implements IgnorableXlsRecordHandler {
-    private static final String ERROR = "#VALUE!";
-
     @Override
     public void processRecord(XlsReadContext xlsReadContext, Record record) {
         FormulaRecord frec = (FormulaRecord) record;
+
+        Integer targetColumnIndex = xlsReadContext.readSheetHolder().determineTargetColumnIndex(frec.getColumn());
+        if (targetColumnIndex == null) {
+            return;
+        }
+
         Map<Integer, Cell> cellMap = xlsReadContext.xlsReadSheetHolder().getCellMap();
         ReadCellData<?> tempCellData = new ReadCellData<>();
         tempCellData.setRowIndex(frec.getRow());
-        tempCellData.setColumnIndex((int) frec.getColumn());
+        tempCellData.setColumnIndex(targetColumnIndex);
         CellType cellType = CellType.forInt(frec.getCachedResultType());
         String formulaValue = null;
         try {
@@ -98,21 +103,21 @@ public class FormulaRecordHandler extends AbstractXlsRecordHandler implements Ig
                                 .getGlobalConfiguration()
                                 .getLocale()));
                 tempCellData.setDataFormatData(dataFormatData);
-                cellMap.put((int) frec.getColumn(), tempCellData);
+                cellMap.put(targetColumnIndex, tempCellData);
                 break;
             case ERROR:
                 tempCellData.setType(CellDataTypeEnum.ERROR);
-                tempCellData.setStringValue(ERROR);
-                cellMap.put((int) frec.getColumn(), tempCellData);
+                tempCellData.setStringValue(ErrorEval.getText(frec.getCachedErrorValue()));
+                cellMap.put(targetColumnIndex, tempCellData);
                 break;
             case BOOLEAN:
                 tempCellData.setType(CellDataTypeEnum.BOOLEAN);
                 tempCellData.setBooleanValue(frec.getCachedBooleanValue());
-                cellMap.put((int) frec.getColumn(), tempCellData);
+                cellMap.put(targetColumnIndex, tempCellData);
                 break;
             default:
                 tempCellData.setType(CellDataTypeEnum.EMPTY);
-                cellMap.put((int) frec.getColumn(), tempCellData);
+                cellMap.put(targetColumnIndex, tempCellData);
                 break;
         }
     }

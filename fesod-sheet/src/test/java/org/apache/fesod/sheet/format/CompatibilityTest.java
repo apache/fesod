@@ -51,8 +51,6 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Compatible with some special files
@@ -157,19 +155,13 @@ public class CompatibilityTest extends AbstractExcelTest {
         Assertions.assertEquals(10L, list.size());
     }
 
-    @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
-                "http://purl.oclc.org/ooxml/spreadsheetml/main"
-            })
-    public void readXlsxWithArbitraryNamespacePrefix(String namespace) throws Exception {
+    @Test
+    public void readXlsxWithArbitraryNamespacePrefix() throws Exception {
         File source = new File(tempDir, "namespace-source.xlsx");
         File prefixed = new File(tempDir, "namespace-prefixed.xlsx");
         writeSharedStringWorkbook(source);
 
-        // Only the two SAX-parsed parts change. The workbook and its relationships remain Transitional.
-        writeWithPrefixedSpreadsheetNamespace(source, prefixed, namespace);
+        writeWithPrefixedSpreadsheetNamespace(source, prefixed);
 
         List<SimpleData> data =
                 FesodSheet.read(prefixed).head(SimpleData.class).sheet().doReadSync();
@@ -218,8 +210,7 @@ public class CompatibilityTest extends AbstractExcelTest {
                 .doReadSync();
     }
 
-    private static void writeWithPrefixedSpreadsheetNamespace(File source, File target, String namespace)
-            throws IOException {
+    private static void writeWithPrefixedSpreadsheetNamespace(File source, File target) throws IOException {
         try (ZipFile zipFile = new ZipFile(source);
                 ZipOutputStream zipOutputStream = new ZipOutputStream(new FileOutputStream(target))) {
             Enumeration<? extends ZipEntry> entries = zipFile.entries();
@@ -227,13 +218,11 @@ public class CompatibilityTest extends AbstractExcelTest {
                 ZipEntry entry = entries.nextElement();
                 zipOutputStream.putNextEntry(new ZipEntry(entry.getName()));
                 byte[] bytes = org.apache.commons.io.IOUtils.toByteArray(zipFile.getInputStream(entry));
-                boolean worksheet = "xl/worksheets/sheet1.xml".equals(entry.getName());
-                if (worksheet || "xl/sharedStrings.xml".equals(entry.getName())) {
-                    String xml = new String(bytes, StandardCharsets.UTF_8)
-                            .replace(
-                                    " xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"",
-                                    " xmlns:p=\"" + namespace + "\"");
-                    bytes = (worksheet ? prefixWorksheetTags(xml) : prefixSharedStringTags(xml))
+                if ("xl/worksheets/sheet1.xml".equals(entry.getName())) {
+                    bytes = prefixWorksheetTags(new String(bytes, StandardCharsets.UTF_8))
+                            .getBytes(StandardCharsets.UTF_8);
+                } else if ("xl/sharedStrings.xml".equals(entry.getName())) {
+                    bytes = prefixSharedStringTags(new String(bytes, StandardCharsets.UTF_8))
                             .getBytes(StandardCharsets.UTF_8);
                 }
                 zipOutputStream.write(bytes);
@@ -244,6 +233,9 @@ public class CompatibilityTest extends AbstractExcelTest {
 
     private static String prefixWorksheetTags(String xml) {
         return xml.replace("<worksheet", "<p:worksheet")
+                .replace(
+                        " xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"",
+                        " xmlns:p=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"")
                 .replace("</worksheet>", "</p:worksheet>")
                 .replace("<dimension", "<p:dimension")
                 .replace("<sheetViews", "<p:sheetViews")
@@ -269,6 +261,9 @@ public class CompatibilityTest extends AbstractExcelTest {
 
     private static String prefixSharedStringTags(String xml) {
         return xml.replace("<sst", "<p:sst")
+                .replace(
+                        " xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"",
+                        " xmlns:p=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"")
                 .replace("</sst>", "</p:sst>")
                 .replace("<si>", "<p:si>")
                 .replace("</si>", "</p:si>")

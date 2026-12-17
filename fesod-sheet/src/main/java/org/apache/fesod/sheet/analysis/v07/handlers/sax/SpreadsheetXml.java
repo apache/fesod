@@ -26,9 +26,7 @@ final class SpreadsheetXml {
     private SpreadsheetXml() {}
 
     static boolean isSupportedNamespace(String uri) {
-        return uri == null
-                || ExcelXmlConstants.NAMESPACE_SPREADSHEETML.equals(uri)
-                || ExcelXmlConstants.NAMESPACE_SPREADSHEETML_STRICT.equals(uri);
+        return uri == null || ExcelXmlConstants.NAMESPACE_SPREADSHEETML.equals(uri);
     }
 
     static String tagName(String localName, String name) {

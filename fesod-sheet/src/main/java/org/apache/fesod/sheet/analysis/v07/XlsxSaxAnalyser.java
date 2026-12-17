@@ -72,7 +72,6 @@ import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTSheet;
 import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTWorkbook;
 import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTWorkbookPr;
 import org.openxmlformats.schemas.spreadsheetml.x2006.main.STSheetState;
-import org.openxmlformats.schemas.spreadsheetml.x2006.main.WorkbookDocument;
 import org.xml.sax.ContentHandler;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
@@ -115,8 +114,8 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
         OPCPackage pkg = readOpcPackage(xlsxReadWorkbookHolder, decryptedStream);
         xlsxReadWorkbookHolder.setOpcPackage(pkg);
 
-        // Read the Shared information Strings
-        PackagePart sharedStringsTablePackagePart = pkg.getPart(SHARED_STRINGS_PART_NAME);
+        XlsxWorkbookReader xssfReader = new XlsxWorkbookReader(pkg);
+        PackagePart sharedStringsTablePackagePart = xssfReader.sharedStringsPart();
         if (sharedStringsTablePackagePart != null) {
             // Specify default cache
             defaultReadCache(xlsxReadWorkbookHolder, sharedStringsTablePackagePart);
@@ -125,8 +124,8 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
             analysisSharedStringsTable(sharedStringsTablePackagePart.getInputStream(), xlsxReadWorkbookHolder);
         }
 
-        XSSFReader xssfReader = new XSSFReader(pkg);
-        analysisUse1904WindowDate(xssfReader, xlsxReadWorkbookHolder);
+        CTWorkbook workbook = xssfReader.readWorkbook();
+        analysisUse1904WindowDate(workbook, xlsxReadWorkbookHolder);
         // set style table
         setStylesTable(xlsxReadWorkbookHolder, xssfReader);
 
@@ -137,9 +136,9 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
         Map<Integer, PackageRelationshipCollection> packageRelationshipCollectionMap = MapUtils.newHashMap();
         xlsxReadWorkbookHolder.setPackageRelationshipCollectionMap(packageRelationshipCollectionMap);
         // analysis CTSheet
-        analysisCtSheetMap(xssfReader, xlsxReadWorkbookHolder);
+        analysisCtSheetMap(workbook, xlsxReadWorkbookHolder);
 
-        XSSFReader.SheetIterator ite = (XSSFReader.SheetIterator) xssfReader.getSheetsData();
+        XSSFReader.SheetIterator ite = xssfReader.getSheetIterator();
         int index = 0;
         if (!ite.hasNext()) {
             throw new ExcelAnalysisException("Can not find any sheet!");
@@ -200,21 +199,14 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
         readCache.init(xlsxReadContext);
     }
 
-    private void analysisUse1904WindowDate(XSSFReader xssfReader, XlsxReadWorkbookHolder xlsxReadWorkbookHolder)
-            throws Exception {
+    private void analysisUse1904WindowDate(CTWorkbook workbook, XlsxReadWorkbookHolder xlsxReadWorkbookHolder) {
         if (xlsxReadWorkbookHolder.getReadWorkbook().getUse1904windowing() != null) {
             return;
         }
-        try (InputStream workbookXml = xssfReader.getWorkbookData()) {
-            WorkbookDocument ctWorkbook = WorkbookDocument.Factory.parse(workbookXml);
-            CTWorkbook wb = ctWorkbook.getWorkbook();
-            CTWorkbookPr prefix = wb.getWorkbookPr();
-            if (prefix != null && prefix.getDate1904()) {
-                xlsxReadWorkbookHolder.getGlobalConfiguration().setUse1904windowing(Boolean.TRUE);
-            } else {
-                xlsxReadWorkbookHolder.getGlobalConfiguration().setUse1904windowing(Boolean.FALSE);
-            }
-        }
+        CTWorkbookPr properties = workbook.getWorkbookPr();
+        xlsxReadWorkbookHolder
+                .getGlobalConfiguration()
+                .setUse1904windowing(properties != null && properties.getDate1904());
     }
 
     private void analysisSharedStringsTable(
@@ -224,16 +216,12 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
         xlsxReadWorkbookHolder.getReadCache().putFinished();
     }
 
-    private void analysisCtSheetMap(XSSFReader xssfReader, XlsxReadWorkbookHolder xlsxReadWorkbookHolder)
-            throws Exception {
-        try (InputStream workbookXml = xssfReader.getWorkbookData()) {
-            CTWorkbook wb = WorkbookDocument.Factory.parse(workbookXml).getWorkbook();
-            for (CTSheet ctSheet : wb.getSheets().getSheetList()) {
-                boolean isHidden =
-                        (ctSheet.getState() == STSheetState.HIDDEN) || (ctSheet.getState() == STSheetState.VERY_HIDDEN);
-                if (Boolean.FALSE.equals(xlsxReadWorkbookHolder.getIgnoreHiddenSheet()) || !isHidden) {
-                    ctSheetMap.put(ctSheet.getName(), ctSheet);
-                }
+    private void analysisCtSheetMap(CTWorkbook workbook, XlsxReadWorkbookHolder xlsxReadWorkbookHolder) {
+        for (CTSheet ctSheet : workbook.getSheets().getSheetList()) {
+            boolean isHidden =
+                    (ctSheet.getState() == STSheetState.HIDDEN) || (ctSheet.getState() == STSheetState.VERY_HIDDEN);
+            if (Boolean.FALSE.equals(xlsxReadWorkbookHolder.getIgnoreHiddenSheet()) || !isHidden) {
+                ctSheetMap.put(ctSheet.getName(), ctSheet);
             }
         }
     }

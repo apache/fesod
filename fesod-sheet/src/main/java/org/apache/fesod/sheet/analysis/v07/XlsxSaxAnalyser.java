@@ -98,6 +98,7 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
     }
 
     private final XlsxReadContext xlsxReadContext;
+    private final XlsxWorkbookReader xssfReader;
     private final List<ReadSheet> sheetList;
     private final Map<Integer, InputStream> sheetMap;
     private final Map<String, CTSheet> ctSheetMap;
@@ -114,7 +115,7 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
         OPCPackage pkg = readOpcPackage(xlsxReadWorkbookHolder, decryptedStream);
         xlsxReadWorkbookHolder.setOpcPackage(pkg);
 
-        XlsxWorkbookReader xssfReader = new XlsxWorkbookReader(pkg);
+        xssfReader = new XlsxWorkbookReader(pkg);
         PackagePart sharedStringsTablePackagePart = xssfReader.sharedStringsPart();
         if (sharedStringsTablePackagePart != null) {
             // Specify default cache
@@ -284,7 +285,7 @@ public class XlsxSaxAnalyser implements ExcelReadExecutor {
             } catch (Throwable ignore) {
             }
             SAXParser saxParser = saxFactory.newSAXParser();
-            XMLReader xmlReader = saxParser.getXMLReader();
+            XMLReader xmlReader = xssfReader.sheetXmlReader(saxParser.getXMLReader());
             xmlReader.setContentHandler(handler);
             xmlReader.parse(inputSource);
             inputStream.close();

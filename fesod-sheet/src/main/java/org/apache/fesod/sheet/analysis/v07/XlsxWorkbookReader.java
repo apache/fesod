@@ -43,6 +43,10 @@ import org.apache.xmlbeans.XmlObject;
 import org.apache.xmlbeans.XmlOptions;
 import org.openxmlformats.schemas.spreadsheetml.x2006.main.CTWorkbook;
 import org.openxmlformats.schemas.spreadsheetml.x2006.main.WorkbookDocument;
+import org.xml.sax.Attributes;
+import org.xml.sax.SAXException;
+import org.xml.sax.XMLReader;
+import org.xml.sax.helpers.XMLFilterImpl;
 
 /**
  * POI's Strict flag locates the workbook part, but its sheet iterator and metadata readers
@@ -59,6 +63,34 @@ final class XlsxWorkbookReader extends XSSFReader {
         // XSSFReader prefers the Transitional root relationship if both are present.
         strict = pkg.getRelationshipsByType(PackageRelationshipTypes.CORE_DOCUMENT)
                 .isEmpty();
+    }
+
+    // Normalize Strict elements as they stream, just as we do for metadata with XMLBeans.
+    XMLReader sheetXmlReader(XMLReader reader) throws SAXException {
+        if (!strict) {
+            return reader;
+        }
+        reader.setFeature("http://xml.org/sax/features/namespaces", true);
+        return new XMLFilterImpl(reader) {
+            @Override
+            public void startElement(String uri, String localName, String qName, Attributes attributes)
+                    throws SAXException {
+                if (STRICT_MAIN.equals(uri)) {
+                    super.startElement(XSSFRelation.NS_SPREADSHEETML, localName, localName, attributes);
+                } else {
+                    super.startElement(uri, localName, qName, attributes);
+                }
+            }
+
+            @Override
+            public void endElement(String uri, String localName, String qName) throws SAXException {
+                if (STRICT_MAIN.equals(uri)) {
+                    super.endElement(XSSFRelation.NS_SPREADSHEETML, localName, localName);
+                } else {
+                    super.endElement(uri, localName, qName);
+                }
+            }
+        };
     }
 
     CTWorkbook readWorkbook() throws IOException, InvalidFormatException, XmlException {

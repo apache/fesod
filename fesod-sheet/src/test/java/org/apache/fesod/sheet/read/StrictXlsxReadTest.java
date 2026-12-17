@@ -126,9 +126,9 @@ class StrictXlsxReadTest extends AbstractExcelTest {
                     pkg,
                     "/xl/worksheets/sheet1.xml",
                     XSSFRelation.WORKSHEET,
-                    "<worksheet xmlns=\"" + MAIN + "\"><sheetData><row r=\"1\">"
-                            + "<c r=\"A1\" t=\"inlineStr\"><is><t>Inline</t></is></c>"
-                            + "</row></sheetData></worksheet>");
+                    "<p:worksheet xmlns:p=\"" + MAIN + "\"><p:sheetData><p:row r=\"1\">"
+                            + "<p:c r=\"A1\" t=\"inlineStr\"><p:is><p:t>Inline</p:t></p:is></p:c>"
+                            + "</p:row></p:sheetData></p:worksheet>");
             book.addRelationship(sheet.getPartName(), TargetMode.INTERNAL, REL + "/worksheet", "rId1");
         }
         List<Map<Integer, String>> rows = FesodSheet.read(file)
@@ -173,7 +173,7 @@ class StrictXlsxReadTest extends AbstractExcelTest {
                     pkg,
                     "/xl/text.xml",
                     XSSFRelation.SHARED_STRINGS,
-                    "<sst xmlns=\"" + MAIN + "\"><si><t>Hello</t></si></sst>");
+                    "<p:sst xmlns:p=\"" + MAIN + "\"><p:si><p:t>Hello</p:t></p:si></p:sst>");
             book.addRelationship(strings.getPartName(), TargetMode.INTERNAL, REL + "/sharedStrings");
             PackagePart styles = part(
                     pkg,

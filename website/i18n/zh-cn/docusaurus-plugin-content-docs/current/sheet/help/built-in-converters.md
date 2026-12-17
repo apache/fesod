@@ -255,6 +255,25 @@ title: '内置转换器'
 <td>&#x1f7e2; 已发布</td>
 </tr>
 <tr>
+<td rowspan="3">java.util.Calendar</td>
+<td>STRING</td>
+<td>CalendarStringConverter</td>
+<td>&#x2705; 读取<br />&#x2705; 写入</td>
+<td>&#x1f7e1; 待发布</td>
+</tr>
+<tr>
+<td>NUMBER</td>
+<td>CalendarNumberConverter</td>
+<td>&#x2705; 读取<br />&#x2705; 写入</td>
+<td>&#x1f7e1; 待发布</td>
+</tr>
+<tr>
+<td>DATE <small>(Serial Number)</small></td>
+<td>CalendarDateConverter</td>
+<td>&#x274C; 读取<br />&#x2705; 写入</td>
+<td>&#x1f7e1; 待发布</td>
+</tr>
+<tr>
 <td rowspan="3">java.sql.Time</td>
 <td>STRING</td>
 <td>SqlTimeStringConverter</td>

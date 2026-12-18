@@ -58,6 +58,42 @@ This section describes common issues that may arise when using this project.
   etc., usually caused by jar conflicts. It is recommended to check and clean up dependencies in the project to ensure
   that the version of FesodSheet used is compatible with other libraries in the project.
 
+## InaccessibleObjectException on the Module Path
+
+- **Q:** Why does writing fail with `NoClassDefFoundError: Could not initialize class ...DefaultWriteHandlerLoader` when POI runs on the module path?
+- **A:** Since Java 9 a named module allows deep reflection on a package only if it opens it. Fesod reads two internal fields of POI: `HSSFRow.row`, in the package `org.apache.poi.hssf.usermodel` of the module `org.apache.poi.poi`, and `SXSSFSheet._sh`, in the package `org.apache.poi.xssf.streaming` of the module `org.apache.poi.ooxml`. When POI runs on the module path these packages are not open to Fesod: the first use fails with an `ExceptionInInitializerError` caused by an `InaccessibleObjectException`, and every later use with a `NoClassDefFoundError`. When POI runs on the class path its packages are open and nothing needs to be done. Otherwise there are two options.
+
+  1. If you control the options the JVM is started with, open the two packages. If Fesod runs on the module path as well, open them to its module, `fesod.sheet` (the name derived from the jar file `fesod-sheet-<version>.jar`):
+
+     ```text
+     --add-opens org.apache.poi.poi/org.apache.poi.hssf.usermodel=fesod.sheet
+     --add-opens org.apache.poi.ooxml/org.apache.poi.xssf.streaming=fesod.sheet
+     ```
+
+     If Fesod runs on the class path, open them to the unnamed module:
+
+     ```text
+     --add-opens org.apache.poi.poi/org.apache.poi.hssf.usermodel=ALL-UNNAMED
+     --add-opens org.apache.poi.ooxml/org.apache.poi.xssf.streaming=ALL-UNNAMED
+     ```
+
+  2. If you cannot change the options of the JVM, for example on a managed platform, in a prebuilt container, in a plugin or inside a third-party application, add Burningwave Reflection and ToolFactory JVM Driver to the application. Both are required: with only one of them, Fesod throws the original exception. When `setAccessible` fails on one of the two fields, Fesod makes the field accessible through them, without changes to the command line, and logs a warning that names the field. In a modular application both modules must be resolved, for example with `requires org.burningwave.reflection;` and `requires io.github.toolfactory.jvm;` in `module-info.java`.
+
+     ```xml
+     <dependency>
+         <groupId>org.burningwave</groupId>
+         <artifactId>reflection</artifactId>
+         <version>4.6.0</version>
+     </dependency>
+     <dependency>
+         <groupId>io.github.toolfactory</groupId>
+         <artifactId>jvm-driver</artifactId>
+         <version>10.1.1</version>
+     </dependency>
+     ```
+
+  The first option takes precedence: when the packages are open, the two libraries are never used. To disable the second option even when the two libraries are present, set the system property `fesod.reflection.fallback` to `false`, for example with `-Dfesod.reflection.fallback=false`: Fesod then throws the original exception.
+
 ## Online Deployment
 
 - **Q:** Why are there issues in the online environment when it runs fine locally?

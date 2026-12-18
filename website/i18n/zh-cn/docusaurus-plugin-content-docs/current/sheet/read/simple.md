@@ -22,7 +22,10 @@ title: '简单读取'
 
 # 简单读取
 
-本章节介绍如何使用 Fesod 完成简单电子表格读取
+本章节介绍如何使用 Fesod 完成简单电子表格读取。
+
+读取 `.xlsx` 文件时，Fesod 会自动识别普通 Excel 工作簿（Transitional OOXML）和严格 Open XML 电子表格（Strict OOXML）。
+两种格式都可以直接使用 `FesodSheet.read(...)`。以 ISO 8601 日期存储的单元格（`t="d"`）按文本读取。
 
 ## 数据监听器
 

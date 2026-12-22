@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -49,41 +49,21 @@ import org.xml.sax.helpers.DefaultHandler;
 @Slf4j
 public class XlsxRowHandler extends DefaultHandler {
     private final XlsxReadContext xlsxReadContext;
-    private static final Map<String, XlsxTagHandler> XLSX_CELL_HANDLER_MAP = new HashMap<>(64);
+    private boolean inPhoneticRun;
+    private boolean inlineStringCell;
+    private static final Map<String, XlsxTagHandler> XLSX_CELL_HANDLER_MAP = new HashMap<>();
+    private int ignoredElementDepth;
 
     static {
-        CellFormulaTagHandler cellFormulaTagHandler = new CellFormulaTagHandler();
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.CELL_FORMULA_TAG, cellFormulaTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.X_CELL_FORMULA_TAG, cellFormulaTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.NS2_CELL_FORMULA_TAG, cellFormulaTagHandler);
-        CellInlineStringValueTagHandler cellInlineStringValueTagHandler = new CellInlineStringValueTagHandler();
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.CELL_INLINE_STRING_VALUE_TAG, cellInlineStringValueTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.X_CELL_INLINE_STRING_VALUE_TAG, cellInlineStringValueTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.NS2_CELL_INLINE_STRING_VALUE_TAG, cellInlineStringValueTagHandler);
-        CellTagHandler cellTagHandler = new CellTagHandler();
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.CELL_TAG, cellTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.X_CELL_TAG, cellTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.NS2_CELL_TAG, cellTagHandler);
-        CellValueTagHandler cellValueTagHandler = new CellValueTagHandler();
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.CELL_VALUE_TAG, cellValueTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.X_CELL_VALUE_TAG, cellValueTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.NS2_CELL_VALUE_TAG, cellValueTagHandler);
-        CountTagHandler countTagHandler = new CountTagHandler();
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.DIMENSION_TAG, countTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.X_DIMENSION_TAG, countTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.NS2_DIMENSION_TAG, countTagHandler);
-        HyperlinkTagHandler hyperlinkTagHandler = new HyperlinkTagHandler();
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.HYPERLINK_TAG, hyperlinkTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.X_HYPERLINK_TAG, hyperlinkTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.NS2_HYPERLINK_TAG, hyperlinkTagHandler);
-        MergeCellTagHandler mergeCellTagHandler = new MergeCellTagHandler();
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.MERGE_CELL_TAG, mergeCellTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.X_MERGE_CELL_TAG, mergeCellTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.NS2_MERGE_CELL_TAG, mergeCellTagHandler);
-        RowTagHandler rowTagHandler = new RowTagHandler();
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.ROW_TAG, rowTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.X_ROW_TAG, rowTagHandler);
-        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.NS2_ROW_TAG, rowTagHandler);
+        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.CELL_FORMULA_TAG, new CellFormulaTagHandler());
+        XLSX_CELL_HANDLER_MAP.put(
+                ExcelXmlConstants.CELL_INLINE_STRING_VALUE_TAG, new CellInlineStringValueTagHandler());
+        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.CELL_TAG, new CellTagHandler());
+        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.CELL_VALUE_TAG, new CellValueTagHandler());
+        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.DIMENSION_TAG, new CountTagHandler());
+        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.HYPERLINK_TAG, new HyperlinkTagHandler());
+        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.MERGE_CELL_TAG, new MergeCellTagHandler());
+        XLSX_CELL_HANDLER_MAP.put(ExcelXmlConstants.ROW_TAG, new RowTagHandler());
     }
 
     public XlsxRowHandler(XlsxReadContext xlsxReadContext) {
@@ -92,16 +72,36 @@ public class XlsxRowHandler extends DefaultHandler {
 
     @Override
     public void startElement(String uri, String localName, String name, Attributes attributes) throws SAXException {
-        XlsxTagHandler handler = XLSX_CELL_HANDLER_MAP.get(name);
+        if (ignoredElementDepth > 0) {
+            ignoredElementDepth++;
+            return;
+        }
+        if (!SpreadsheetXml.isSupportedNamespace(uri)) {
+            ignoredElementDepth = 1;
+            return;
+        }
+        String tagName = SpreadsheetXml.tagName(localName, name);
+        if (isPhoneticRun(tagName)) {
+            inPhoneticRun = true;
+            return;
+        }
+        XlsxTagHandler handler = XLSX_CELL_HANDLER_MAP.get(tagName);
         if (handler == null || !handler.support(xlsxReadContext)) {
             return;
         }
-        xlsxReadContext.xlsxReadSheetHolder().getTagDeque().push(name);
-        handler.startElement(xlsxReadContext, name, attributes);
+        if (handler instanceof CellTagHandler) {
+            // Both inlineStr and str map to DIRECT_STRING, but only inlineStr must ignore v elements.
+            inlineStringCell = "inlineStr".equals(attributes.getValue(ExcelXmlConstants.ATTRIBUTE_T));
+        }
+        xlsxReadContext.xlsxReadSheetHolder().getTagDeque().push(tagName);
+        handler.startElement(xlsxReadContext, tagName, attributes);
     }
 
     @Override
     public void characters(char[] ch, int start, int length) throws SAXException {
+        if (ignoredElementDepth > 0 || inPhoneticRun) {
+            return;
+        }
         String currentTag = xlsxReadContext.xlsxReadSheetHolder().getTagDeque().peek();
         if (currentTag == null) {
             return;
@@ -110,16 +110,36 @@ public class XlsxRowHandler extends DefaultHandler {
         if (handler == null || !handler.support(xlsxReadContext)) {
             return;
         }
+        if (inlineStringCell && handler instanceof CellValueTagHandler) {
+            // Tolerate stray v elements in inlineStr cells, including supported prefixed tags.
+            return;
+        }
         handler.characters(xlsxReadContext, ch, start, length);
     }
 
     @Override
     public void endElement(String uri, String localName, String name) throws SAXException {
-        XlsxTagHandler handler = XLSX_CELL_HANDLER_MAP.get(name);
+        if (ignoredElementDepth > 0) {
+            ignoredElementDepth--;
+            return;
+        }
+        if (!SpreadsheetXml.isSupportedNamespace(uri)) {
+            return;
+        }
+        String tagName = SpreadsheetXml.tagName(localName, name);
+        if (isPhoneticRun(tagName)) {
+            inPhoneticRun = false;
+            return;
+        }
+        XlsxTagHandler handler = XLSX_CELL_HANDLER_MAP.get(tagName);
         if (handler == null || !handler.support(xlsxReadContext)) {
             return;
         }
-        handler.endElement(xlsxReadContext, name);
+        handler.endElement(xlsxReadContext, tagName);
         xlsxReadContext.xlsxReadSheetHolder().getTagDeque().pop();
+    }
+
+    private static boolean isPhoneticRun(String tagName) {
+        return ExcelXmlConstants.SHAREDSTRINGS_RPH_TAG.equals(tagName);
     }
 }

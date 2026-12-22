@@ -61,7 +61,7 @@ const sidebarsCommunity = {
         },
         {
             type: 'category',
-            label: 'PPMC Members',
+            label: 'PMC Members',
             items: [
                 'pmc/become-pmc-member',
                 'pmc/onboarding',
@@ -78,6 +78,10 @@ const sidebarsCommunity = {
         },
         {
             id: "security",
+            type: "doc",
+        },
+        {
+            id: "security-model",
             type: "doc",
         },
     ]

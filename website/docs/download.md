@@ -20,9 +20,9 @@ title: 'Download'
 - limitations under the License.
 -->
 
-# Download Apache Fesod (Incubating)
+# Download Apache Fesod
 
-Here is the Apache Fesod (Incubating) official download page. Apache Fesod provides source releases that can be downloaded from the ASF distribution site. Binary artifacts are available through Maven Central.
+Here is the Apache Fesod official download page. Apache Fesod provides source releases that can be downloaded from the ASF distribution site. Binary artifacts are available through Maven Central.
 
 ## The Latest Stable Release
 
@@ -39,8 +39,6 @@ Here is the Apache Fesod (Incubating) official download page. Apache Fesod provi
 | 2.0.0-incubating | 2026-01-21 | [apache-fesod-2.0.0-incubating-src.tar.gz](https://archive.apache.org/dist/incubator/fesod/2.0.0-incubating/apache-fesod-2.0.0-incubating-src.tar.gz) ([asc](https://archive.apache.org/dist/incubator/fesod/2.0.0-incubating/apache-fesod-2.0.0-incubating-src.tar.gz.asc), [sha512](https://archive.apache.org/dist/incubator/fesod/2.0.0-incubating/apache-fesod-2.0.0-incubating-src.tar.gz.sha512)) | [Release Notes](https://github.com/apache/fesod/releases/tag/2.0.0-incubating) |
 
 For older releases, please check the [archive](https://archive.apache.org/dist/incubator/fesod/).
-
-For non-Apache releases, please check the [non-apache releases](https://repo1.maven.org/maven2/cn/idev/excel/fastexcel/).
 
 ## Verifying Apache Releases
 

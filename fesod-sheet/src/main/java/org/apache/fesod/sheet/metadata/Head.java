@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -89,6 +89,14 @@ public class Head {
      */
     private FontProperty headFontProperty;
 
+    /**
+     * The padding in {@code ExcelHeadProperty} extends short columns in place, so the list must be ours
+     * (the caller's may be immutable and is never rewritten).
+     */
+    public void setHeadNameList(List<String> headNameList) {
+        this.headNameList = headNameList == null ? new ArrayList<>() : new ArrayList<>(headNameList);
+    }
+
     public Head(
             Integer columnIndex,
             Field field,
@@ -102,7 +110,7 @@ public class Head {
         if (headNameList == null) {
             this.headNameList = new ArrayList<>();
         } else {
-            this.headNameList = headNameList;
+            this.headNameList = new ArrayList<>(headNameList);
             for (String headName : headNameList) {
                 if (headName == null) {
                     throw new ExcelGenerateException("head name can not be null.");

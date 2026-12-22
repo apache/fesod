@@ -17,12 +17,6 @@
  * under the License.
  */
 
-/*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
- *
- * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
- */
-
 package org.apache.fesod.sheet.util;
 
 import java.lang.reflect.Field;
@@ -338,6 +332,11 @@ public class ClassUtils {
         // ignore filed
         Map<Integer, FieldWrapper> tempSortedFieldMap = MapUtils.newHashMap();
         int index = 0;
+        // `resortField` maps the column index of a field to its position in `includeColumnIndexes`, so
+        // the fields keep their column index and are not moved forward
+        boolean keepColumnIndex = writeHolder.orderByIncludeColumn()
+                && CollectionUtils.isEmpty(writeHolder.includeColumnFieldNames())
+                && !CollectionUtils.isEmpty(writeHolder.includeColumnIndexes());
         for (Map.Entry<Integer, FieldWrapper> entry : sortedFieldMap.entrySet()) {
             Integer key = entry.getKey();
             FieldWrapper field = entry.getValue();
@@ -352,7 +351,7 @@ public class ClassUtils {
                 indexFieldMap.remove(key);
             } else {
                 // Mandatory sorted fields
-                if (indexFieldMap.containsKey(key)) {
+                if (indexFieldMap.containsKey(key) || keepColumnIndex) {
                     tempSortedFieldMap.put(key, field);
                 } else {
                     // Need to reorder automatically
@@ -560,6 +559,7 @@ public class ClassUtils {
         private Collection<Integer> excludeColumnIndexes;
         private Collection<String> includeColumnFieldNames;
         private Collection<Integer> includeColumnIndexes;
+        private Boolean orderByIncludeColumn;
 
         FieldCacheKey(Class<?> clazz, ConfigurationHolder configurationHolder) {
             this.clazz = clazz;
@@ -569,6 +569,7 @@ public class ClassUtils {
                 this.excludeColumnIndexes = writeHolder.excludeColumnIndexes();
                 this.includeColumnFieldNames = writeHolder.includeColumnFieldNames();
                 this.includeColumnIndexes = writeHolder.includeColumnIndexes();
+                this.orderByIncludeColumn = writeHolder.orderByIncludeColumn();
             }
         }
     }

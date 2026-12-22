@@ -18,9 +18,11 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * Portions of this file are derived from Apache POI's DataFormatter, which carries the following notice:
  *
- * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
+ * 2012 - Alfresco Software, Ltd.
+ * Alfresco Software has modified source of this file
+ * The details of changes as svn diff can be found in svn at location root/projects/3rd-party/src
  */
 
 package org.apache.fesod.sheet.metadata.format;
@@ -774,7 +776,11 @@ public class DataFormatter {
      * @return
      */
     public String format(BigDecimal data, Short dataFormat, String dataFormatString) {
-        if (DateUtils.isADateFormat(dataFormat, dataFormatString)) {
+        // Route on the same string getFormat keys its cache on: exclamation escapes mean the same as
+        // backslash escapes, so "yyyy!-MM!-dd" must classify as a date exactly like "yyyy\-MM\-dd",
+        // instead of taking the number path and inheriting the date Format cached for its twin.
+        String resolvedFormatString = convertExclamationEscapes(dataFormatString);
+        if (DateUtils.isADateFormat(dataFormat, resolvedFormatString)) {
             if (DateUtils.isValidExcelDate(data.doubleValue())) {
                 return getFormattedDateString(data.doubleValue(), dataFormat, dataFormatString);
             }

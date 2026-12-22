@@ -18,7 +18,7 @@
  */
 
 /*
- * This file is part of the Apache Fesod (Incubating) project, which was derived from Alibaba EasyExcel.
+ * This file is part of the Apache Fesod project, which was derived from Alibaba EasyExcel.
  *
  * Copyright (C) 2018-2024 Alibaba Group Holding Ltd.
  */
@@ -38,6 +38,11 @@ public abstract class AbstractRowHeightStyleStrategy implements RowWriteHandler 
     @Override
     public void afterRowDispose(RowWriteHandlerContext context) {
         if (context.getHead() == null) {
+            return;
+        }
+        // The fill flow disposes rows without a relative row index; a fill row keeps the template height,
+        // the same guard the other index-consuming handlers apply.
+        if (context.getRelativeRowIndex() == null) {
             return;
         }
         if (context.getHead()) {

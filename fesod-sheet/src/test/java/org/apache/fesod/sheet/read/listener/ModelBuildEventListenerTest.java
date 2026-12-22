@@ -19,21 +19,34 @@
 
 package org.apache.fesod.sheet.read.listener;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.apache.fesod.sheet.FesodSheet;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.apache.fesod.sheet.enums.ReadDefaultReturnEnum;
+import org.apache.fesod.sheet.metadata.data.ReadCellData;
 import org.apache.fesod.sheet.testkit.Tags;
 import org.apache.fesod.sheet.testkit.base.AbstractExcelTest;
 import org.apache.fesod.sheet.testkit.enums.ExcelFormat;
 import org.apache.fesod.sheet.testkit.helpers.RoundTripHelper;
 import org.apache.fesod.sheet.testkit.params.ExcelFormatSource;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 
 /**
@@ -137,5 +150,50 @@ class ModelBuildEventListenerTest extends AbstractExcelTest {
                 Collections.singletonList(new NonStandardSetterData("hello")));
 
         Assertions.assertEquals("hello", result.get(0).getName());
+    }
+
+    /**
+     * An exclamation-escaped date format means the same as its backslash twin, so a numeric cell styled
+     * with {@code yyyy!-MM!-dd} must bind as {@link LocalDateTime} exactly like {@code yyyy\-MM\-dd},
+     * while a plain number format still binds as {@link BigDecimal}.
+     */
+    @Test
+    void bindsExclamationEscapedDateCellsLikeTheirBackslashTwin() throws Exception {
+        File exclamationFile = createTempFile("exclamationDate", ExcelFormat.XLSX);
+        File backslashFile = createTempFile("backslashDate", ExcelFormat.XLSX);
+        File numberFile = createTempFile("plainNumber", ExcelFormat.XLSX);
+        writeStyledSerial(exclamationFile, "yyyy!-MM!-dd");
+        writeStyledSerial(backslashFile, "yyyy\\-MM\\-dd");
+        writeStyledSerial(numberFile, "0.00");
+
+        Assertions.assertEquals(
+                LocalDateTime.class, firstCellData(exclamationFile).getData().getClass());
+        Assertions.assertEquals(
+                LocalDateTime.class, firstCellData(backslashFile).getData().getClass());
+        Assertions.assertEquals(
+                BigDecimal.class, firstCellData(numberFile).getData().getClass());
+    }
+
+    private void writeStyledSerial(File file, String formatString) throws Exception {
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+            CellStyle style = workbook.createCellStyle();
+            style.setDataFormat(workbook.createDataFormat().getFormat(formatString));
+            Row row = workbook.createSheet("s").createRow(0);
+            Cell cell = row.createCell(0);
+            cell.setCellValue(45000.0);
+            cell.setCellStyle(style);
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                workbook.write(out);
+            }
+        }
+    }
+
+    private ReadCellData<?> firstCellData(File file) {
+        List<Map<Integer, Object>> rows = FesodSheet.read(file)
+                .readDefaultReturn(ReadDefaultReturnEnum.READ_CELL_DATA)
+                .sheet()
+                .headRowNumber(0)
+                .doReadSync();
+        return (ReadCellData<?>) rows.get(0).get(0);
     }
 }

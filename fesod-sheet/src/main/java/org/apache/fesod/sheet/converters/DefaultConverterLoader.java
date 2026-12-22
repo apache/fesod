@@ -45,6 +45,7 @@ import org.apache.fesod.sheet.converters.byteconverter.ByteBooleanConverter;
 import org.apache.fesod.sheet.converters.byteconverter.ByteNumberConverter;
 import org.apache.fesod.sheet.converters.byteconverter.ByteStringConverter;
 import org.apache.fesod.sheet.converters.charconverter.CharacterStringConverter;
+import org.apache.fesod.sheet.converters.currency.CurrencyStringConverter;
 import org.apache.fesod.sheet.converters.date.DateDateConverter;
 import org.apache.fesod.sheet.converters.date.DateNumberConverter;
 import org.apache.fesod.sheet.converters.date.DateStringConverter;
@@ -126,6 +127,7 @@ public class DefaultConverterLoader {
         putAllConverter(new ByteStringConverter());
 
         putAllConverter(new CharacterStringConverter());
+        putAllConverter(new CurrencyStringConverter());
 
         putAllConverter(new DateNumberConverter());
         putAllConverter(new DateStringConverter());
@@ -186,6 +188,7 @@ public class DefaultConverterLoader {
         putWriteConverter(new BooleanBooleanConverter());
         putWriteConverter(new ByteNumberConverter());
         putWriteConverter(new CharacterStringConverter());
+        putWriteConverter(new CurrencyStringConverter());
         putWriteConverter(new DateDateConverter());
         putWriteConverter(new LocalDateTimeDateConverter());
         putWriteConverter(new LocalDateDateConverter());
@@ -215,6 +218,7 @@ public class DefaultConverterLoader {
         putWriteStringConverter(new BooleanStringConverter());
         putWriteStringConverter(new ByteStringConverter());
         putWriteStringConverter(new CharacterStringConverter());
+        putWriteStringConverter(new CurrencyStringConverter());
         putWriteStringConverter(new DateStringConverter());
         putWriteStringConverter(new LocalDateStringConverter());
         putWriteStringConverter(new LocalDateTimeStringConverter());

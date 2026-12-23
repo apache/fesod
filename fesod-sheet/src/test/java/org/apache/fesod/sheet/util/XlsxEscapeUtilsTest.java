@@ -19,6 +19,8 @@
 
 package org.apache.fesod.sheet.util;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Stream;
 import org.apache.fesod.sheet.testkit.Tags;
 import org.apache.poi.xssf.usermodel.XSSFRichTextString;
@@ -33,6 +35,10 @@ import org.junit.jupiter.params.provider.MethodSource;
  * {@link XlsxEscapeUtils#utfDecode(String)} is a copy of POI's {@code XSSFRichTextString#utfDecode}, so every
  * expectation below is what POI produces - see {@link #matchesPoiForEveryInput(String)}, which pins that rather than
  * leaving it to the copy staying in step by luck.
+ * <p>
+ * {@link XlsxEscapeUtils#escape(String)} is the other direction: it stores a text so that this decoding, and POI's,
+ * give the text back. That is what {@link #everyTextComesBackFromAReader()} checks.
+ * </p>
  */
 @Tag(Tags.UNIT)
 class XlsxEscapeUtilsTest {
@@ -102,5 +108,50 @@ class XlsxEscapeUtilsTest {
     static Stream<String> matchesPoiForEveryInput() {
         return Stream.concat(
                 decodesEscapes().map(arguments -> (String) arguments.get()[0]), leavesTextWithoutAnEscapeAlone());
+    }
+
+    static Stream<Arguments> escapesEverySequence() {
+        return Stream.of(
+                Arguments.of("_x0041_", "_x005F_x0041_"),
+                Arguments.of("abc_x0041_ def", "abc_x005F_x0041_ def"),
+                // The closing underscore of a sequence can open the next one. It is escaped like any other opening
+                // underscore, so the text stored is _x005F_ before each sequence.
+                Arguments.of("_x005F_x0041_", "_x005F_x005F_x005F_x0041_"),
+                Arguments.of("_x005F_x005F_", "_x005F_x005F_x005F_x005F_"),
+                Arguments.of("_x0041_x0042_x0043_", "_x005F_x0041_x005F_x0042_x005F_x0043_"),
+                Arguments.of("p_x005F_x0041_s", "p_x005F_x005F_x005F_x0041_s"));
+    }
+
+    @ParameterizedTest(name = "[{index}] {0} -> {1}")
+    @MethodSource
+    void escapesEverySequence(String input, String expected) {
+        Assertions.assertEquals(expected, XlsxEscapeUtils.escape(input));
+    }
+
+    /**
+     * Whatever the text is made of, a reader has to get it back. The pieces are joined in every combination of up to
+     * three: sequences that share an underscore ({@code _x005F_} followed by {@code x0041_}), sequences apart from
+     * each other, and malformed or plain text next to them. POI is the reader the text is written for, next to
+     * {@link XlsxEscapeUtils#utfDecode(String)}.
+     */
+    @Test
+    void everyTextComesBackFromAReader() {
+        String[] pieces = {"_x005F_", "_x0041_", "x0041_", "x000D_", "_", "__", "x", "a", "_x00G1_", "_X0041_"};
+        List<String> texts = new ArrayList<>();
+        for (String first : pieces) {
+            texts.add(first);
+            for (String second : pieces) {
+                texts.add(first + second);
+                for (String third : pieces) {
+                    texts.add(first + second + third);
+                }
+            }
+        }
+
+        for (String text : texts) {
+            String escaped = XlsxEscapeUtils.escape(text);
+            Assertions.assertEquals(text, XlsxEscapeUtils.utfDecode(escaped), "utfDecode of the escape of " + text);
+            Assertions.assertEquals(text, new XSSFRichTextString(escaped).getString(), "POI of the escape of " + text);
+        }
     }
 }

@@ -74,7 +74,7 @@ class BuiltinFormatsTest {
                 Arguments.of(5, "reserved-5", Locale.US, US_CURRENCY_5),
                 Arguments.of(44, null, Locale.US, US_CURRENCY_44),
                 Arguments.of(44, "\"€\"#,##0.00", Locale.US, "\"€\"#,##0.00"),
-                // CN and other non-US locales keep the all-language entries; a null locale falls back to the CN table
+                // CN and other non-US locales keep the all-language entries; a null locale is treated as non-US
                 Arguments.of(5, null, Locale.CHINA, CN_CURRENCY_5),
                 Arguments.of(5, US_CURRENCY_5, Locale.CHINA, CN_CURRENCY_5),
                 Arguments.of(5, US_CURRENCY_5, Locale.GERMANY, CN_CURRENCY_5),
@@ -83,6 +83,16 @@ class BuiltinFormatsTest {
                 Arguments.of(14, "m/d/yy", Locale.US, "yyyy/m/d"),
                 Arguments.of(22, "m/d/yy h:mm", Locale.US, "yyyy-m-d h:mm"),
                 Arguments.of(14, "m/d/yy", Locale.CHINA, "yyyy/m/d"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {5, 6, 7, 8, 42, 44})
+    void getBuiltinFormatHonorsFileCurrencyOnlyUnderUs(int index) {
+        String euro = "\"€\"#,##0.00";
+        assertEquals(euro, BuiltinFormats.getBuiltinFormat((short) index, euro, Locale.US));
+        assertEquals(
+                BuiltinFormats.BUILTIN_FORMATS_ALL_LANGUAGES[index],
+                BuiltinFormats.getBuiltinFormat((short) index, euro, Locale.CHINA));
     }
 
     @Test

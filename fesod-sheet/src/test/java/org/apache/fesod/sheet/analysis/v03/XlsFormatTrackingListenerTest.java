@@ -29,18 +29,24 @@ import org.junit.jupiter.api.Test;
 @Tag(Tags.UNIT)
 class XlsFormatTrackingListenerTest {
 
+    private static final String YUAN_7 = "\"￥\"#,##0.00_);(\"￥\"#,##0.00)";
     private static final String YUAN_44 = "_(\"￥\"* #,##0.00_);_(\"￥\"* (#,##0.00);_(\"￥\"* \"-\"??_);_(@_)";
 
     @Test
     void getFormatStringPrefersFileFormatForBuiltinIndexes() {
         XlsFormatTrackingListener listener = new XlsFormatTrackingListener(record -> {});
-        // FORMAT records a Chinese Excel writes for a currency format and for a reserved index
+        // FORMAT records for currency indexes in 1-22 and 37-49, a reserved index and index 0
+        listener.processRecord(new FormatRecord(7, YUAN_7));
         listener.processRecord(new FormatRecord(44, YUAN_44));
         listener.processRecord(new FormatRecord(23, "\\$#,##0_);\\(\\$#,##0\\)"));
+        listener.processRecord(new FormatRecord(0, "@"));
 
+        Assertions.assertEquals(YUAN_7, listener.getFormatString(7));
         Assertions.assertEquals(YUAN_44, listener.getFormatString(44));
         Assertions.assertEquals("reserved-0x17", listener.getFormatString(23));
         Assertions.assertEquals("General", listener.getFormatString(0));
         Assertions.assertEquals(HSSFDataFormat.getBuiltinFormat((short) 41), listener.getFormatString(41));
+        // a custom index the file does not define
+        Assertions.assertNull(listener.getFormatString(164));
     }
 }

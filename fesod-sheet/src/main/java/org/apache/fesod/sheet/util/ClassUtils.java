@@ -332,6 +332,11 @@ public class ClassUtils {
         // ignore filed
         Map<Integer, FieldWrapper> tempSortedFieldMap = MapUtils.newHashMap();
         int index = 0;
+        // `resortField` maps the column index of a field to its position in `includeColumnIndexes`, so
+        // the fields keep their column index and are not moved forward
+        boolean keepColumnIndex = writeHolder.orderByIncludeColumn()
+                && CollectionUtils.isEmpty(writeHolder.includeColumnFieldNames())
+                && !CollectionUtils.isEmpty(writeHolder.includeColumnIndexes());
         for (Map.Entry<Integer, FieldWrapper> entry : sortedFieldMap.entrySet()) {
             Integer key = entry.getKey();
             FieldWrapper field = entry.getValue();
@@ -346,7 +351,7 @@ public class ClassUtils {
                 indexFieldMap.remove(key);
             } else {
                 // Mandatory sorted fields
-                if (indexFieldMap.containsKey(key)) {
+                if (indexFieldMap.containsKey(key) || keepColumnIndex) {
                     tempSortedFieldMap.put(key, field);
                 } else {
                     // Need to reorder automatically

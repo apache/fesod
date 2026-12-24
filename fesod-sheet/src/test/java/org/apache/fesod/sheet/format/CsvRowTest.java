@@ -137,6 +137,55 @@ public class CsvRowTest {
     }
 
     /**
+     * POI {@link Row#getFirstCellNum()} semantics: {@code -1} for a row without
+     * any cell.
+     */
+    @Test
+    void testGetFirstCellNumWithEmptyRowShouldReturnMinusOne() {
+        CsvRow row = new CsvRow(csvWorkbook, csvSheet, 0);
+        Assertions.assertEquals(-1, row.getFirstCellNum());
+    }
+
+    /**
+     * POI {@link Row#getFirstCellNum()} semantics: the column index of the first
+     * cell. For a dense row whose first cell sits at column 0 this equals 0.
+     */
+    @Test
+    void testGetFirstCellNumWithDenseRowShouldReturnFirstColumnIndex() {
+        Assertions.assertEquals(0, csvRow.getFirstCellNum());
+    }
+
+    /**
+     * POI {@link Row#getFirstCellNum()} semantics for sparse rows: a row whose
+     * first cell sits at column 3 must yield 3, not 0. The canonical POI iteration
+     * {@code for (int j = row.getFirstCellNum(); j < row.getLastCellNum(); j++)}
+     * relies on this to skip the empty leading columns instead of visiting them.
+     */
+    @Test
+    void testGetFirstCellNumWithSparseRowShouldReturnFirstColumnIndex() {
+        CsvRow row = new CsvRow(csvWorkbook, csvSheet, 0);
+        row.createCell(3, CellType.STRING).setCellValue("THREE");
+        row.createCell(7, CellType.STRING).setCellValue("SEVEN");
+
+        Assertions.assertEquals(3, row.getFirstCellNum());
+
+        // The canonical POI iteration must start at the first real cell and reach column 7.
+        Cell firstVisited = null;
+        Cell lastVisited = null;
+        for (int j = row.getFirstCellNum(); j < row.getLastCellNum(); j++) {
+            Cell cell = row.getCell(j);
+            if (j == 3) {
+                firstVisited = cell;
+            }
+            if (j == 7) {
+                lastVisited = cell;
+            }
+        }
+        Assertions.assertEquals("THREE", firstVisited.getStringCellValue(), "iteration starts at the first real cell");
+        Assertions.assertEquals("SEVEN", lastVisited.getStringCellValue(), "iteration reaches the last cell");
+    }
+
+    /**
      * POI {@link Row#getLastCellNum()} semantics: index of the last cell plus
      * one. For a dense row with cells at columns 0..2 this equals the cell
      * count (3).

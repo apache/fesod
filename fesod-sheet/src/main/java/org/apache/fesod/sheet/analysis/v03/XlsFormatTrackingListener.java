@@ -27,9 +27,9 @@ import org.apache.poi.hssf.record.FormatRecord;
 import org.apache.poi.hssf.record.Record;
 
 /**
- * Returns the format string the file defines for built-in format indexes 1-22 and 37-49. POI's
- * {@link FormatTrackingHSSFListener} ignores those FORMAT records and returns its own built-in strings, which use
- * "$" for the currency formats.
+ * Returns the format string the file defines for built-in format indexes 1-22 and 37-49, or POI's built-in string
+ * when the file has none. POI's {@link FormatTrackingHSSFListener} ignores those FORMAT records and always returns
+ * its own built-in strings, which use "$" for the currency formats.
  */
 class XlsFormatTrackingListener extends FormatTrackingHSSFListener {
 
@@ -53,7 +53,8 @@ class XlsFormatTrackingListener extends FormatTrackingHSSFListener {
     @Override
     public String getFormatString(int formatIndex) {
         String format = super.getFormatString(formatIndex);
-        // Keep index 0 and POI's reserved placeholders (23-36); BuiltinFormats resolves the latter from its tables
+        // Keep index 0 and POI's reserved placeholders (23-36); fesod's BuiltinFormats resolves the latter from
+        // its locale tables
         if (formatIndex <= 0 || format == null || format.startsWith(RESERVED)) {
             return format;
         }

@@ -514,7 +514,7 @@ public class BuiltinFormats {
 
         String[] builtinFormat = switchBuiltinFormats(locale);
         // Give priority to checking if it is the default value for all languages, except at US_OVERRIDES under the
-        // US locale, where the file's format and then the US table are used
+        // US locale, where the passed-in format (the file's, or POI's built-in string) and then the US table are used
         if (index < BUILTIN_FORMATS_ALL_LANGUAGES.length) {
             String format = BUILTIN_FORMATS_ALL_LANGUAGES[index];
             if (format != null && !(builtinFormat == BUILTIN_FORMATS_US && US_OVERRIDES[index])) {

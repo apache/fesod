@@ -224,6 +224,18 @@ class StyleUtilTest {
     }
 
     @Test
+    void testGetCellCoordinate_withAbsoluteZero_shouldReturnZero() {
+        Assertions.assertEquals(0, StyleUtil.getCellCoordinate(100, 0, 200));
+        Assertions.assertEquals(0, StyleUtil.getCellCoordinate(100, 0, null));
+    }
+
+    @Test
+    void testGetCellCoordinate_withNegativeAbsolute_shouldFallBack() {
+        Assertions.assertEquals(300, StyleUtil.getCellCoordinate(100, -1, 200));
+        Assertions.assertEquals(100, StyleUtil.getCellCoordinate(100, -1, null));
+    }
+
+    @Test
     void testGetCellCoordinate_withRelative_shouldReturnRelativeAdded() {
         Assertions.assertEquals(300, StyleUtil.getCellCoordinate(100, null, 200));
     }

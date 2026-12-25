@@ -19,26 +19,43 @@
 
 package org.apache.fesod.sheet.util;
 
+import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.fesod.common.util.MemberUtils;
 import org.apache.fesod.common.util.StringUtils;
 import org.apache.fesod.shaded.cglib.beans.BeanMap;
 import org.apache.fesod.sheet.metadata.NullObject;
 
+@Slf4j
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class FieldUtils {
 
     public static Class<?> nullObjectClass = NullObject.class;
 
     private static final int START_RESOLVE_FIELD_LENGTH = 2;
+
+    /**
+     * System property that, set to {@code false}, disables the fallback on Burningwave Reflection of
+     * {@link #getField(Class, String, boolean)}: then the original exception is thrown when a field cannot be made
+     * accessible.
+     */
+    public static final String REFLECTION_FALLBACK_PROPERTY = "fesod.reflection.fallback";
+
+    private static final String REFLECTION_FALLBACK_FAQ =
+            "https://fesod.apache.org/docs/sheet/help/faq/#inaccessibleobjectexception-on-the-module-path";
+
+    private static final Set<String> REFLECTION_FALLBACK_WARNINGS = ConcurrentHashMap.newKeySet();
 
     public static Class<?> getFieldClass(Map dataMap, String fieldName, Object value) {
         if (dataMap instanceof BeanMap) {
@@ -149,7 +166,7 @@ public class FieldUtils {
                 // and it returns accurate results
                 if (!Modifier.isPublic(field.getModifiers())) {
                     if (forceAccess) {
-                        field.setAccessible(true);
+                        setAccessible(field);
                     } else {
                         continue;
                     }
@@ -207,5 +224,79 @@ public class FieldUtils {
             tempClass = tempClass.getSuperclass();
         }
         return result;
+    }
+
+    /**
+     * Makes a field accessible. When {@code setAccessible} fails, as for the fields of the packages that a module
+     * does not open to Fesod, this tries Burningwave Reflection ({@code org.burningwave:reflection}) if it is in the
+     * class path together with ToolFactory JVM Driver ({@code io.github.toolfactory:jvm-driver}), unless the system
+     * property {@value #REFLECTION_FALLBACK_PROPERTY} is {@code false}. Both are accessed through reflection, so
+     * Fesod does not depend on them. The first time a field is made accessible this way, a warning names it.
+     *
+     * @param field the field to make accessible
+     */
+    private static void setAccessible(final Field field) {
+        try {
+            field.setAccessible(true);
+        } catch (RuntimeException e) {
+            if (!isReflectionFallbackEnabled() || !BurningwaveReflection.setAccessible(field)) {
+                throw e;
+            }
+            String fieldName = field.getDeclaringClass().getName() + "." + field.getName();
+            if (REFLECTION_FALLBACK_WARNINGS.add(fieldName)) {
+                log.warn(
+                        "{} is not accessible to Fesod ({}), so it was made accessible through Burningwave Reflection. "
+                                + "To open its package explicitly instead, start the JVM with --add-opens, see {}. "
+                                + "To disable this fallback, set -D{}=false.",
+                        fieldName,
+                        e.getMessage(),
+                        REFLECTION_FALLBACK_FAQ,
+                        REFLECTION_FALLBACK_PROPERTY);
+            }
+        }
+    }
+
+    private static boolean isReflectionFallbackEnabled() {
+        return !"false"
+                .equalsIgnoreCase(
+                        System.getProperty(REFLECTION_FALLBACK_PROPERTY, "true").trim());
+    }
+
+    private static final class BurningwaveReflection {
+        private static final Object FACADE;
+        private static final Method SET_ACCESSIBLE;
+
+        static {
+            Object facade = null;
+            Method setAccessible = null;
+            try {
+                Class<?> facadeClass =
+                        Class.forName("org.burningwave.reflection.Facade", true, FieldUtils.class.getClassLoader());
+                Object instance = facadeClass.getField("INSTANCE").get(null);
+                // the driver is null when ToolFactory JVM Driver is not available
+                if (facadeClass.getMethod("getDriver").invoke(instance) != null) {
+                    setAccessible = facadeClass.getMethod("setAccessible", AccessibleObject.class, boolean.class);
+                    facade = instance;
+                }
+            } catch (Throwable t) {
+                // Burningwave Reflection is not available
+            }
+            FACADE = facade;
+            SET_ACCESSIBLE = setAccessible;
+        }
+
+        private BurningwaveReflection() {}
+
+        static boolean setAccessible(final AccessibleObject member) {
+            if (FACADE == null) {
+                return false;
+            }
+            try {
+                SET_ACCESSIBLE.invoke(FACADE, member, Boolean.TRUE);
+                return true;
+            } catch (Throwable t) {
+                return false;
+            }
+        }
     }
 }

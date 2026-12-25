@@ -20,6 +20,7 @@
 package org.apache.fesod.sheet.read.metadata;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.lang3.Validate;
@@ -62,6 +63,15 @@ public interface ColumnIndexResolver {
             for (int targetIndex = 0; targetIndex < tmpColumnIndexes.size(); targetIndex++) {
                 this.indexMap.put(tmpColumnIndexes.get(targetIndex), targetIndex);
             }
+        }
+
+        /**
+         * Maps each source column to its last position in the inclusion list.
+         *
+         * @return a read-only view of the zero-based index mapping with unspecified iteration order
+         */
+        public Map<Integer, Integer> getIndexMap() {
+            return Collections.unmodifiableMap(indexMap);
         }
 
         @Override

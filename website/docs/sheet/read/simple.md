@@ -24,6 +24,9 @@ title: 'Simple'
 
 This chapter introduces how to use this project to perform simple spreadsheet reading operations.
 
+When you open an `.xlsx` file, Fesod automatically detects both Excel Workbook (Transitional OOXML) and Strict Open XML Spreadsheet files.
+Use the same `FesodSheet.read(...)` call for both formats. Cells stored as ISO 8601 dates (`t="d"`) are read as text.
+
 ## Data Listeners
 
 ### Overview

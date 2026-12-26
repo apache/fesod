@@ -27,6 +27,8 @@ package org.apache.fesod.sheet.readwrite;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
@@ -113,7 +115,12 @@ public class LargeDataTest extends AbstractExcelTest {
         }
         excelWriter.finish();
 
-        long start = System.currentTimeMillis();
+        // Compare the CPU time the test thread spends in each phase rather than wall-clock time: both phases run on
+        // this thread, and wall-clock time also counts the time the thread waits for a CPU, so a load spike from
+        // another process during only one of the two phases could make fesod look more than twice as slow as POI.
+        ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+        boolean cpuTime = threads.isCurrentThreadCpuTimeSupported() && threads.isThreadCpuTimeEnabled();
+        long start = now(threads, cpuTime);
         excelWriter = FesodSheet.write(fileWrite07, LargeData.class).build();
         writeSheet = FesodSheet.writerSheet().build();
         for (int j = 0; j < 5000; j++) {
@@ -121,9 +128,9 @@ public class LargeDataTest extends AbstractExcelTest {
             log.info("{} write success.", j);
         }
         excelWriter.finish();
-        long cost = System.currentTimeMillis() - start;
+        long cost = now(threads, cpuTime) - start;
         log.info("write cost:{}", cost);
-        start = System.currentTimeMillis();
+        start = now(threads, cpuTime);
         try (FileOutputStream fileOutputStream = new FileOutputStream(fileWritePoi07)) {
             SXSSFWorkbook workbook = new SXSSFWorkbook();
             SXSSFSheet sheet = workbook.createSheet("sheet1");
@@ -141,10 +148,16 @@ public class LargeDataTest extends AbstractExcelTest {
             workbook.dispose();
             workbook.close();
         }
-        long costPoi = System.currentTimeMillis() - start;
-        log.info("poi write cost:{}", System.currentTimeMillis() - start);
-        log.info("{} vs {}", cost, costPoi);
-        Assertions.assertTrue(costPoi * 2 > cost);
+        long costPoi = now(threads, cpuTime) - start;
+        log.info("poi write cost:{}", costPoi);
+        log.info("{} vs {} ({})", cost, costPoi, cpuTime ? "thread CPU time" : "wall-clock time");
+        Assertions.assertTrue(
+                costPoi * 2 > cost, "fesod write cost " + cost + " ms vs POI write cost " + costPoi + " ms");
+    }
+
+    /** Current thread CPU time in milliseconds, or wall-clock time if the JVM cannot measure thread CPU time. */
+    private static long now(ThreadMXBean threads, boolean cpuTime) {
+        return cpuTime ? threads.getCurrentThreadCpuTime() / 1_000_000 : System.currentTimeMillis();
     }
 
     private List<LargeData> data() {

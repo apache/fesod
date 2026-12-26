@@ -37,9 +37,9 @@ import org.apache.fesod.sheet.annotation.ExcelProperty;
 @Setter
 @EqualsAndHashCode
 public class CacheData {
-    @ExcelProperty("Name")
+    @ExcelProperty(value = "Name", index = 0)
     private String name;
 
-    @ExcelProperty("Age")
+    @ExcelProperty(value = "Age", index = 1)
     private Long age;
 }

@@ -27,13 +27,15 @@ import org.apache.poi.hssf.record.FormatRecord;
 import org.apache.poi.hssf.record.Record;
 
 /**
- * Returns the format string the file defines for built-in format indexes 1-22 and 37-49, or POI's built-in string
- * when the file has none. POI's {@link FormatTrackingHSSFListener} ignores those FORMAT records and always returns
- * its own built-in strings, which use "$" for the currency formats.
+ * Returns the format string the file defines for built-in format indexes 1-49, or POI's built-in string when the file
+ * has none. POI's {@link FormatTrackingHSSFListener} ignores those FORMAT records and always returns its own built-in
+ * strings, which use "$" for the currency formats.
+ * <p>
+ * For indexes 23-36 POI returns {@code reserved-0x..} placeholders. When the file defines nothing there, the
+ * placeholder is passed through: fesod's {@code BuiltinFormats} resolves 27-36 from its locale tables (both tables hold
+ * the same formats there) and returns null for 23-26.
  */
 class XlsFormatTrackingListener extends FormatTrackingHSSFListener {
-
-    private static final String RESERVED = "reserved-";
 
     private final Map<Integer, String> fileFormats = new HashMap<>();
 
@@ -53,9 +55,8 @@ class XlsFormatTrackingListener extends FormatTrackingHSSFListener {
     @Override
     public String getFormatString(int formatIndex) {
         String format = super.getFormatString(formatIndex);
-        // Keep index 0 and POI's reserved placeholders (23-36); fesod's BuiltinFormats resolves the latter from
-        // its locale tables
-        if (formatIndex <= 0 || format == null || format.startsWith(RESERVED)) {
+        // index 0 is "General" everywhere; BuiltinFormats returns the passed-in format unchanged for it
+        if (formatIndex <= 0 || format == null) {
             return format;
         }
         String fileFormat = fileFormats.get(formatIndex);

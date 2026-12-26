@@ -155,17 +155,19 @@ public class CsvExcelReadExecutor implements ExcelReadExecutor {
         ByteOrderMarkEnum byteOrderMark = ByteOrderMarkEnum.valueOfByCharsetName(
                 csvReadContext.csvReadWorkbookHolder().getCharset().name());
 
-        // If the configuration mandates the use of an input stream, build the CSV parser using the input stream.
-        if (csvReadWorkbookHolder.getMandatoryUseInputStream()) {
-            return buildCsvParser(csvFormat, csvReadWorkbookHolder.getInputStream(), byteOrderMark);
-        }
-
-        // If a file is provided in the configuration, build the CSV parser using the file's input stream.
+        // If a file is provided in the configuration, build the CSV parser using the file's input stream. The file is
+        // read through a stream of its own and is never copied to a temporary file, so it comes first, even when the
+        // use of the input stream is mandatory: there is no input stream then.
         if (csvReadWorkbookHolder.getFile() != null) {
             return buildCsvParser(
                     csvFormat,
                     Files.newInputStream(csvReadWorkbookHolder.getFile().toPath()),
                     byteOrderMark);
+        }
+
+        // If the configuration mandates the use of an input stream, build the CSV parser using the input stream.
+        if (csvReadWorkbookHolder.getMandatoryUseInputStream()) {
+            return buildCsvParser(csvFormat, csvReadWorkbookHolder.getInputStream(), byteOrderMark);
         }
 
         // As a fallback, build the CSV parser using the input stream.

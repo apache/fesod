@@ -25,7 +25,9 @@
 
 package org.apache.fesod.sheet.write.metadata;
 
+import java.util.Collection;
 import java.util.Map;
+import java.util.TreeSet;
 
 /**
  * A map row of data.
@@ -53,5 +55,21 @@ public class MapRowData implements RowData {
     @Override
     public boolean isEmpty() {
         return map.isEmpty();
+    }
+
+    @Override
+    public boolean containsIndex(int index) {
+        return map.containsKey(index);
+    }
+
+    @Override
+    public Collection<Integer> indexes() {
+        TreeSet<Integer> indexes = new TreeSet<>();
+        for (Integer index : map.keySet()) {
+            if (index != null) {
+                indexes.add(index);
+            }
+        }
+        return indexes;
     }
 }

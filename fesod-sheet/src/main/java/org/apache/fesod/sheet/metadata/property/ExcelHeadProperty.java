@@ -26,9 +26,12 @@
 package org.apache.fesod.sheet.metadata.property;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -69,21 +72,25 @@ public class ExcelHeadProperty {
      * Configuration header information
      */
     private Map<Integer, Head> headMap;
+    /**
+     * For a string head, the original column index of each retained head column, keyed by the
+     * compacted output column index used in {@link #headMap}. Columns dropped by
+     * include/excludeColumnIndexes are absent, so row data can be matched to the head column it
+     * belongs to instead of being written sequentially. Empty for class heads and no head.
+     */
+    private Map<Integer, Integer> headColumnIndexes;
 
     public ExcelHeadProperty(ConfigurationHolder configurationHolder, Class<?> headClazz, List<List<String>> head) {
         this.headClazz = headClazz;
         headMap = new TreeMap<>();
+        headColumnIndexes = new TreeMap<>();
         headKind = HeadKindEnum.NONE;
         headRowNumber = 0;
         if (head != null && !head.isEmpty()) {
             int headIndex = 0;
-            for (int i = 0; i < head.size(); i++) {
-                if (configurationHolder instanceof AbstractWriteHolder) {
-                    if (((AbstractWriteHolder) configurationHolder).ignore(null, i)) {
-                        continue;
-                    }
-                }
+            for (Integer i : retainedHeadColumnIndexes(configurationHolder, head.size())) {
                 headMap.put(headIndex, new Head(headIndex, null, null, head.get(i), Boolean.FALSE, Boolean.TRUE));
+                headColumnIndexes.put(headIndex, i);
                 headIndex++;
             }
             headKind = HeadKindEnum.STRING;
@@ -95,6 +102,38 @@ public class ExcelHeadProperty {
         if (log.isDebugEnabled()) {
             log.debug("The initialization sheet/table 'ExcelHeadProperty' is complete , head kind is {}", headKind);
         }
+    }
+
+    /**
+     * Original indexes of the string head columns that survive include/exclude filtering, in
+     * output order. With orderByIncludeColumn the retained columns follow the order of
+     * includeColumnIndexes, mirroring the class head path.
+     */
+    private List<Integer> retainedHeadColumnIndexes(ConfigurationHolder configurationHolder, int headSize) {
+        List<Integer> retained = new ArrayList<>();
+        if (!(configurationHolder instanceof AbstractWriteHolder)) {
+            for (int i = 0; i < headSize; i++) {
+                retained.add(i);
+            }
+            return retained;
+        }
+        AbstractWriteHolder writeHolder = (AbstractWriteHolder) configurationHolder;
+        Collection<Integer> includeColumnIndexes = writeHolder.includeColumnIndexes();
+        if (writeHolder.orderByIncludeColumn() && includeColumnIndexes != null && !includeColumnIndexes.isEmpty()) {
+            Set<Integer> seen = new HashSet<>();
+            for (Integer i : includeColumnIndexes) {
+                if (i != null && i >= 0 && i < headSize && seen.add(i) && !writeHolder.ignore(null, i)) {
+                    retained.add(i);
+                }
+            }
+            return retained;
+        }
+        for (int i = 0; i < headSize; i++) {
+            if (!writeHolder.ignore(null, i)) {
+                retained.add(i);
+            }
+        }
+        return retained;
     }
 
     private void initHeadRowNumber() {
@@ -121,6 +160,8 @@ public class ExcelHeadProperty {
         if (headClazz == null) {
             return;
         }
+        // The class head replaces the string head, so its column mapping no longer applies.
+        headColumnIndexes = new TreeMap<>();
         FieldCache fieldCache = ClassUtils.declaredFields(headClazz, configurationHolder);
 
         for (Map.Entry<Integer, FieldWrapper> entry :

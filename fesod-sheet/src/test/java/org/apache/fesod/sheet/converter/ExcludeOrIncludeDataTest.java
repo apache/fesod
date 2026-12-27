@@ -27,6 +27,9 @@ package org.apache.fesod.sheet.converter;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -207,6 +210,153 @@ public class ExcludeOrIncludeDataTest extends AbstractExcelTest {
         Assertions.assertEquals("column4", record.get(0));
         Assertions.assertEquals("column2", record.get(1));
         Assertions.assertEquals("column3", record.get(2));
+    }
+
+    @ParameterizedTest
+    @ExcelFormatSource
+    void includeIndexWithStringHeadAndListData(ExcelFormat format) throws Exception {
+        File file = createTempFile(format);
+        FesodSheet.write(file)
+                .head(head())
+                .includeColumnIndexes(new HashSet<>(Arrays.asList(0, 2)))
+                .sheet()
+                .doWrite(listData());
+        List<Map<Integer, String>> dataMap =
+                FesodSheet.read(file).headRowNumber(0).sheet().doReadSync();
+        Assertions.assertEquals(2, dataMap.size());
+        Assertions.assertEquals(2, dataMap.get(0).size());
+        Assertions.assertEquals("A", dataMap.get(0).get(0));
+        Assertions.assertEquals("C", dataMap.get(0).get(1));
+        Assertions.assertEquals(2, dataMap.get(1).size());
+        Assertions.assertEquals("1", dataMap.get(1).get(0));
+        Assertions.assertEquals("3", dataMap.get(1).get(1));
+    }
+
+    @ParameterizedTest
+    @ExcelFormatSource
+    void excludeIndexWithStringHeadAndListData(ExcelFormat format) throws Exception {
+        File file = createTempFile(format);
+        FesodSheet.write(file)
+                .head(head())
+                .excludeColumnIndexes(Collections.singleton(1))
+                .sheet()
+                .doWrite(listData());
+        List<Map<Integer, String>> dataMap =
+                FesodSheet.read(file).headRowNumber(0).sheet().doReadSync();
+        Assertions.assertEquals(2, dataMap.size());
+        Assertions.assertEquals("A", dataMap.get(0).get(0));
+        Assertions.assertEquals("C", dataMap.get(0).get(1));
+        Assertions.assertEquals(2, dataMap.get(1).size());
+        Assertions.assertEquals("1", dataMap.get(1).get(0));
+        Assertions.assertEquals("3", dataMap.get(1).get(1));
+    }
+
+    @ParameterizedTest
+    @ExcelFormatSource
+    void includeIndexOrderWithStringHeadAndListData(ExcelFormat format) throws Exception {
+        File file = createTempFile(format);
+        FesodSheet.write(file)
+                .head(head())
+                .includeColumnIndexes(Arrays.asList(2, 0))
+                .orderByIncludeColumn(true)
+                .sheet()
+                .doWrite(listData());
+        List<Map<Integer, String>> dataMap =
+                FesodSheet.read(file).headRowNumber(0).sheet().doReadSync();
+        Assertions.assertEquals(2, dataMap.size());
+        Assertions.assertEquals("C", dataMap.get(0).get(0));
+        Assertions.assertEquals("A", dataMap.get(0).get(1));
+        Assertions.assertEquals(2, dataMap.get(1).size());
+        Assertions.assertEquals("3", dataMap.get(1).get(0));
+        Assertions.assertEquals("1", dataMap.get(1).get(1));
+    }
+
+    @ParameterizedTest
+    @ExcelFormatSource
+    void includeIndexWithStringHeadAndMapData(ExcelFormat format) throws Exception {
+        File file = createTempFile(format);
+        Map<Integer, String> row = new HashMap<>();
+        row.put(0, "1");
+        row.put(1, "2");
+        row.put(2, "3");
+        FesodSheet.write(file)
+                .head(head())
+                .includeColumnIndexes(new HashSet<>(Arrays.asList(0, 2)))
+                .sheet()
+                .doWrite(Collections.singletonList(row));
+        List<Map<Integer, String>> dataMap =
+                FesodSheet.read(file).headRowNumber(0).sheet().doReadSync();
+        Assertions.assertEquals(2, dataMap.size());
+        Assertions.assertEquals("A", dataMap.get(0).get(0));
+        Assertions.assertEquals("C", dataMap.get(0).get(1));
+        Assertions.assertEquals(2, dataMap.get(1).size());
+        Assertions.assertEquals("1", dataMap.get(1).get(0));
+        Assertions.assertEquals("3", dataMap.get(1).get(1));
+    }
+
+    @ParameterizedTest
+    @ExcelFormatSource
+    void includeIndexWithStringHeadAndShortListData(ExcelFormat format) throws Exception {
+        File file = createTempFile(format);
+        FesodSheet.write(file)
+                .head(head())
+                .includeColumnIndexes(new HashSet<>(Arrays.asList(0, 2)))
+                .sheet()
+                .doWrite(Collections.singletonList(Collections.singletonList("1")));
+        List<Map<Integer, String>> dataMap =
+                FesodSheet.read(file).headRowNumber(0).sheet().doReadSync();
+        Assertions.assertEquals(2, dataMap.size());
+        Assertions.assertEquals("A", dataMap.get(0).get(0));
+        Assertions.assertEquals("C", dataMap.get(0).get(1));
+        Assertions.assertEquals(1, dataMap.get(1).size());
+        Assertions.assertEquals("1", dataMap.get(1).get(0));
+    }
+
+    @ParameterizedTest
+    @ExcelFormatSource
+    void includeIndexWithoutHeadAndListData(ExcelFormat format) throws Exception {
+        File file = createTempFile(format);
+        FesodSheet.write(file)
+                .needHead(false)
+                .includeColumnIndexes(new HashSet<>(Arrays.asList(0, 2)))
+                .sheet()
+                .doWrite(listData());
+        List<Map<Integer, String>> dataMap =
+                FesodSheet.read(file).headRowNumber(0).sheet().doReadSync();
+        Assertions.assertEquals(1, dataMap.size());
+        Assertions.assertEquals(2, dataMap.get(0).size());
+        Assertions.assertEquals("1", dataMap.get(0).get(0));
+        Assertions.assertEquals("3", dataMap.get(0).get(1));
+    }
+
+    @ParameterizedTest
+    @ExcelFormatSource
+    void excludeIndexWithoutHeadAndMapData(ExcelFormat format) throws Exception {
+        File file = createTempFile(format);
+        Map<Integer, String> row = new HashMap<>();
+        row.put(0, "1");
+        row.put(1, "2");
+        row.put(2, "3");
+        FesodSheet.write(file)
+                .needHead(false)
+                .excludeColumnIndexes(Collections.singleton(1))
+                .sheet()
+                .doWrite(Collections.singletonList(row));
+        List<Map<Integer, String>> dataMap =
+                FesodSheet.read(file).headRowNumber(0).sheet().doReadSync();
+        Assertions.assertEquals(1, dataMap.size());
+        Assertions.assertEquals(2, dataMap.get(0).size());
+        Assertions.assertEquals("1", dataMap.get(0).get(0));
+        Assertions.assertEquals("3", dataMap.get(0).get(1));
+    }
+
+    private List<List<String>> head() {
+        return Arrays.asList(
+                Collections.singletonList("A"), Collections.singletonList("B"), Collections.singletonList("C"));
+    }
+
+    private List<List<String>> listData() {
+        return Collections.singletonList(Arrays.asList("1", "2", "3"));
     }
 
     private List<ExcludeOrIncludeData> data() {

@@ -103,4 +103,21 @@ class EscapeHexCellWriteHandlerRoundTripTest extends AbstractExcelTest {
         Assertions.assertEquals(1, rows.size());
         Assertions.assertEquals("Product_x0002_Code", rows.get(0).getName());
     }
+
+    /**
+     * The underscore that closes one sequence can open the next. Both are escaped, so a reader does not take the
+     * second one for the character it names and cut the text short.
+     */
+    @Test
+    void sequencesSharingAnUnderscore_readBackAsTheLiteral() throws IOException {
+        File file = createTempFile("escape-hex", ExcelFormat.XLSX);
+        FesodSheet.write(file)
+                .excelType(ExcelFormat.XLSX.toExcelTypeEnum())
+                .registerWriteHandler(new EscapeHexCellWriteHandler())
+                .head(Collections.singletonList(Collections.singletonList("value")))
+                .sheet("escape")
+                .doWrite(Collections.singletonList(Collections.singletonList("_x005F_x0041_")));
+
+        Assertions.assertEquals("_x005F_x0041_", readBackFirstDataValue(file, ExcelFormat.XLSX));
+    }
 }

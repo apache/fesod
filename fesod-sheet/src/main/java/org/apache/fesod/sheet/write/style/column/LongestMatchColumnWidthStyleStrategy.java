@@ -65,7 +65,7 @@ public class LongestMatchColumnWidthStyleStrategy extends AbstractColumnWidthSty
         Map<Integer, Integer> maxColumnWidthMap =
                 cache.computeIfAbsent(writeSheetHolder.getSheetNo(), key -> new HashMap<>(16));
         Integer columnWidth = dataLength(cellDataList, cell, isHead);
-        if (columnWidth < 0) {
+        if (columnWidth <= 0) {
             return;
         }
         if (columnWidth > MAX_COLUMN_WIDTH) {

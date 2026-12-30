@@ -514,14 +514,16 @@ class DateUtilsTest {
                 "[h]:mm:ss",
                 "mm:ss.0",
                 "yyyy-MM-dd HH:mm:ss",
-                "hh:mm:ss.000 AM/PM"
+                "hh:mm:ss.000 AM/PM",
+                "yyyy!-MM!-dd",
+                "mm!/dd!/yy"
             })
     void test_isADateFormat_true(String formatString) {
         Assertions.assertTrue(DateUtils.isADateFormat((short) 100, formatString));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"General", "0.00", "#", "#,##0", "0%", "@", "_-* #,##0_-", ""})
+    @ValueSource(strings = {"General", "0.00", "#", "#,##0", "0%", "@", "_-* #,##0_-", "", "0!.0", "0!\"x\"0"})
     void test_isADateFormat_false(String formatString) {
         Assertions.assertFalse(DateUtils.isADateFormat((short) 100, formatString));
 

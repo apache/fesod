@@ -45,6 +45,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.parallel.Resources;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -82,7 +83,12 @@ class BuiltinFormatsTest {
                 // non-currency entries are the same for every locale and still win over the POI defaults
                 Arguments.of(14, "m/d/yy", Locale.US, "yyyy/m/d"),
                 Arguments.of(22, "m/d/yy h:mm", Locale.US, "yyyy-m-d h:mm"),
-                Arguments.of(14, "m/d/yy", Locale.CHINA, "yyyy/m/d"));
+                Arguments.of(14, "m/d/yy", Locale.CHINA, "yyyy/m/d"),
+                // reserved placeholders the file does not define: null in 23-26 and Chinese date/time formats in 27-36,
+                // sampled at 25, 27 and 31
+                Arguments.of(25, "reserved-0x19", Locale.US, null),
+                Arguments.of(27, "reserved-0x1B", Locale.US, "yyyy\"年\"m\"月\""),
+                Arguments.of(31, "reserved-0x1F", Locale.CHINA, "yyyy\"年\"m\"月\"d\"日\""));
     }
 
     @ParameterizedTest
@@ -137,10 +143,62 @@ class BuiltinFormatsTest {
         assertEquals("￥1,234.50", readFirstCell(yuan, Locale.US));
     }
 
+    @ParameterizedTest
+    @CsvSource({"xlsx,25", "xlsx,31", "xls,25", "xls,31"})
+    void readReservedIndexFormatDefinedInFile(String extension, int index) throws IOException {
+        File file = writeCell(extension, index, "yyyy-mm-dd", 45000);
+        assertEquals("2023-03-15", readFirstCell(file, Locale.US));
+        assertEquals("2023-03-15", readFirstCell(file, Locale.CHINA));
+    }
+
     private static String readFirstCell(File file, Locale locale) {
         List<Map<Integer, String>> rows =
                 FesodSheet.read(file).locale(locale).headRowNumber(0).doReadAllSync();
         return rows.get(0).get(0);
+    }
+
+    private File writeCell(String extension, int index, String format, double value) throws IOException {
+        File file = File.createTempFile("reserved", "." + extension, tempDir);
+        try (Workbook workbook = "xls".equals(extension) ? new HSSFWorkbook() : new XSSFWorkbook();
+                OutputStream out = new FileOutputStream(file)) {
+            redefineFormat(workbook, index, format);
+            CellStyle style = workbook.createCellStyle();
+            style.setDataFormat((short) index);
+            Cell cell = workbook.createSheet("Sheet1").createRow(0).createCell(0);
+            cell.setCellValue(value);
+            cell.setCellStyle(style);
+            workbook.write(out);
+        }
+        return file;
+    }
+
+    private static void redefineFormat(Workbook workbook, int index, String format) {
+        if (workbook instanceof XSSFWorkbook) {
+            ((XSSFWorkbook) workbook).getStylesSource().putNumberFormat((short) index, format);
+            return;
+        }
+        List<Record> records = ((HSSFWorkbook) workbook).getInternalWorkbook().getRecords();
+        // replace an existing record rather than insert one: inserting into the list from getRecords() bypasses
+        // WorkbookRecordList's position tracking, so the new style would resolve to the wrong XF; index 5 serves as
+        // the slot because no built-in XF references it
+        int slot = -1;
+        for (int i = 0; i < records.size(); i++) {
+            Record record = records.get(i);
+            if (record instanceof FormatRecord) {
+                int code = ((FormatRecord) record).getIndexCode();
+                if (code == index) {
+                    slot = i;
+                    break;
+                }
+                if (code == 5 && slot < 0) {
+                    slot = i;
+                }
+            }
+        }
+        if (slot < 0) {
+            throw new IllegalStateException("no FORMAT record to replace");
+        }
+        records.set(slot, new FormatRecord(index, format));
     }
 
     /**

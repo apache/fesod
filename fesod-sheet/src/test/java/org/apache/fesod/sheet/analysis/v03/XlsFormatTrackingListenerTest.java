@@ -35,16 +35,23 @@ class XlsFormatTrackingListenerTest {
     @Test
     void getFormatStringPrefersFileFormatForBuiltinIndexes() {
         XlsFormatTrackingListener listener = new XlsFormatTrackingListener(record -> {});
-        // FORMAT records for currency indexes in 1-22 and 37-49, a reserved index and index 0
+        // FORMAT records for indexes 7, 44, 23, 31 and 0
         listener.processRecord(new FormatRecord(7, YUAN_7));
         listener.processRecord(new FormatRecord(44, YUAN_44));
         listener.processRecord(new FormatRecord(23, "\\$#,##0_);\\(\\$#,##0\\)"));
+        listener.processRecord(new FormatRecord(31, "yyyy-mm-dd"));
         listener.processRecord(new FormatRecord(0, "@"));
 
         Assertions.assertEquals(YUAN_7, listener.getFormatString(7));
         Assertions.assertEquals(YUAN_44, listener.getFormatString(44));
-        Assertions.assertEquals("reserved-0x17", listener.getFormatString(23));
+        Assertions.assertEquals("\\$#,##0_);\\(\\$#,##0\\)", listener.getFormatString(23));
+        Assertions.assertEquals("yyyy-mm-dd", listener.getFormatString(31));
         Assertions.assertEquals("General", listener.getFormatString(0));
+        // POI returns null for negative indexes
+        Assertions.assertNull(listener.getFormatString(-1));
+        // a reserved index the file does not define keeps POI's placeholder at the listener level; BuiltinFormats
+        // drops it afterwards (null at 23-26, locale table at 27-36)
+        Assertions.assertEquals("reserved-0x18", listener.getFormatString(24));
         Assertions.assertEquals(HSSFDataFormat.getBuiltinFormat((short) 41), listener.getFormatString(41));
         // a custom index the file does not define
         Assertions.assertNull(listener.getFormatString(164));

@@ -52,6 +52,42 @@ title: '常见问题'
 - **A:** 常见的兼容性问题包括`NoSuchMethodException`、`ClassNotFoundException`、`NoClassDefFoundError`
   等，通常是由jar包冲突引起。建议检查并清理项目中的依赖，确保使用的 FesodSheet 版本与项目中的其他库兼容。
 
+## 模块路径上的 InaccessibleObjectException
+
+- **Q:** 当 POI 运行在模块路径上时，为什么写入会失败并出现 `NoClassDefFoundError: Could not initialize class ...DefaultWriteHandlerLoader`？
+- **A:** 从 Java 9 开始，具名模块只有在开放（`opens`）某个包时，才允许对该包进行深度反射。Fesod 会读取 POI 的两个内部字段：模块 `org.apache.poi.poi` 中 `org.apache.poi.hssf.usermodel` 包下的 `HSSFRow.row`，以及模块 `org.apache.poi.ooxml` 中 `org.apache.poi.xssf.streaming` 包下的 `SXSSFSheet._sh`。当 POI 运行在模块路径上时，这些包不会对 Fesod 开放：第一次使用时会抛出由 `InaccessibleObjectException` 引起的 `ExceptionInInitializerError`，之后每次使用都会抛出 `NoClassDefFoundError`。当 POI 运行在类路径上时，这些包是开放的，无需任何处理。否则有两种选择。
+
+  1. 如果可以控制 JVM 的启动参数，请开放这两个包。如果 Fesod 也运行在模块路径上，请向它的模块 `fesod.sheet`（由 jar 文件名 `fesod-sheet-<version>.jar` 推导出的名称）开放：
+
+     ```text
+     --add-opens org.apache.poi.poi/org.apache.poi.hssf.usermodel=fesod.sheet
+     --add-opens org.apache.poi.ooxml/org.apache.poi.xssf.streaming=fesod.sheet
+     ```
+
+     如果 Fesod 运行在类路径上，请向未命名模块开放：
+
+     ```text
+     --add-opens org.apache.poi.poi/org.apache.poi.hssf.usermodel=ALL-UNNAMED
+     --add-opens org.apache.poi.ooxml/org.apache.poi.xssf.streaming=ALL-UNNAMED
+     ```
+
+  2. 如果无法修改 JVM 的启动参数，例如在托管平台、预构建的容器、插件或第三方应用中，请在应用中添加 Burningwave Reflection 和 ToolFactory JVM Driver。两者缺一不可：只添加其中一个时，Fesod 仍会抛出原始异常。当对这两个字段之一调用 `setAccessible` 失败时，Fesod 会借助这两个库使该字段可访问，无需修改命令行，并输出一条指明该字段的警告日志。在模块化应用中，这两个模块也必须被解析，例如在 `module-info.java` 中加入 `requires org.burningwave.reflection;` 和 `requires io.github.toolfactory.jvm;`。
+
+     ```xml
+     <dependency>
+         <groupId>org.burningwave</groupId>
+         <artifactId>reflection</artifactId>
+         <version>4.6.0</version>
+     </dependency>
+     <dependency>
+         <groupId>io.github.toolfactory</groupId>
+         <artifactId>jvm-driver</artifactId>
+         <version>10.1.1</version>
+     </dependency>
+     ```
+
+  第一种选择优先：当这些包已经开放时，这两个库永远不会被使用。如果在已添加这两个库的情况下仍要禁用第二种选择，请将系统属性 `fesod.reflection.fallback` 设置为 `false`，例如 `-Dfesod.reflection.fallback=false`，此时 Fesod 会抛出原始异常。
+
 ## 线上部署
 
 - **Q:** 本地运行正常，为何线上环境出现问题？

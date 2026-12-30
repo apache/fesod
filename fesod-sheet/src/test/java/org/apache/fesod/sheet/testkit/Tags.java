@@ -39,6 +39,7 @@ package org.apache.fesod.sheet.testkit;
  *   <li>{@link #WRITE} — write-only tests (sheet creation, handlers, freeze panes)</li>
  *   <li>{@link #FORMAT} — format-specific tests (CSV, BOM, charset, date formats)</li>
  *   <li>{@link #FUZZ} — fuzzing tests (slow, property-based random input)</li>
+ *   <li>{@link #MODULE_PATH} — tests that run Fesod on the module path of a new JVM (Java 9+)</li>
  * </ul>
  */
 public final class Tags {
@@ -67,6 +68,12 @@ public final class Tags {
 
     /** Fuzzing tests (slow, property-based random input). */
     public static final String FUZZ = "fuzz";
+
+    /**
+     * Tests that run Fesod on the module path of a new JVM (Java 9+). They take a few seconds; exclude them with
+     * {@code -Dtest.excludedGroups=module-path}.
+     */
+    public static final String MODULE_PATH = "module-path";
 
     private Tags() {
         // utility class

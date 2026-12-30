@@ -206,16 +206,6 @@ class DataFormatterAgainstExcelTest {
             failure("[<>10]#\" Wow\"", 11.0),
             failure("[< 10]#\" Wow\"", 1.0),
             failure("[<      10]#\" Wow\"", 1.0),
-            // fractions of a second are dropped, or the seconds are rounded up while the
-            // fraction is still shown
-            failure("[h]:m:s.000", 3.14159),
-            failure("[m]:s.000", 3.14159),
-            failure("hh:mm:ss.000 am/pm", 36191.1702084375),
-            failure("HH:MM:SS.000 AM/PM", 36191.1702084375),
-            failure("yyyy-mm-dd hh:mm:ss.000", 1.0032134017094),
-            failure("yyyy-mm-dd hh:mm:ss.000", 1.00000478703703),
-            failure("yyyy-mm-dd hh:mm:ss.00", 1.0032134017094),
-            failure("yyyy-mm-dd hh:mm:ss.0", 1.0032134017094),
             // negative elapsed times are not shown as times
             failure("[h]:m:s.000", -0.08546296296296296),
             failure("[h]:m:s.000", -3.14159),

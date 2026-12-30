@@ -31,7 +31,6 @@ import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,6 +50,7 @@ import org.apache.fesod.sheet.exception.ExcelAnalysisException;
 import org.apache.fesod.sheet.exception.ExcelAnalysisStopSheetException;
 import org.apache.fesod.sheet.metadata.Cell;
 import org.apache.fesod.sheet.metadata.data.ReadCellData;
+import org.apache.fesod.sheet.read.metadata.ColumnIndexResolver;
 import org.apache.fesod.sheet.read.metadata.ReadSheet;
 import org.apache.fesod.sheet.read.metadata.holder.ReadRowHolder;
 import org.apache.fesod.sheet.read.metadata.holder.csv.CsvReadWorkbookHolder;
@@ -81,9 +81,9 @@ public class CsvExcelReadExecutor implements ExcelReadExecutor {
     }
 
     /**
-     * Overrides the execute method to parse and process CSV files.
-     * This method first attempts to create a CSV parser, then iterates through each sheet,
-     * and processes each record in the CSV file.
+     * Reads CSV records and dispatches each row to the analysis event processor.
+     * For sparse selections, the built-in resolver's mapping is sorted once per sheet
+     * and reused to access fields directly in each parsed record.
      */
     @Override
     public void execute() {
@@ -105,15 +105,24 @@ public class CsvExcelReadExecutor implements ExcelReadExecutor {
                 continue;
             }
             try {
-                // Set the current sheet being processed in the context
                 csvReadContext.currentSheet(readSheet);
-
-                // Initialize the row index
+                ColumnIndexResolver resolver = readSheet.getColumnIndexResolver();
+                Map<Integer, Integer> mapping =
+                        resolver instanceof ColumnIndexResolver.DefaultIncludedColumnIndexResolver
+                                ? ((ColumnIndexResolver.DefaultIncludedColumnIndexResolver) resolver).getIndexMap()
+                                : null;
+                SelectedColumns selected = null;
                 int rowIndex = 0;
-
                 for (CSVRecord record : csvParser) {
-                    // Process the current record, incrementing the row index after each processing
-                    dealRecord(record, rowIndex++);
+                    // Check each record's width. Use direct access only when it skips at least half the fields.
+                    // A listener may replace the resolver between rows, invalidating the cached mapping.
+                    boolean sparse = mapping != null
+                            && mapping.size() <= record.size() / 2
+                            && readSheet.getColumnIndexResolver() == resolver;
+                    if (sparse && selected == null) {
+                        selected = new SelectedColumns(mapping);
+                    }
+                    dealRecord(record, rowIndex++, sparse ? selected : null);
                 }
             } catch (ExcelAnalysisStopSheetException e) {
                 if (log.isDebugEnabled()) {
@@ -199,59 +208,70 @@ public class CsvExcelReadExecutor implements ExcelReadExecutor {
     }
 
     /**
+     * Pairs source and target indexes by array position. Sorting by source preserves the insertion
+     * order of the row's cell map while retaining the target indexes requested by the caller.
+     * For example, selecting [3, 1, 5] yields sources [1, 3, 5] and targets [1, 0, 2].
+     */
+    private static final class SelectedColumns {
+        private final int[] sourceIndexes;
+        private final Integer[] targetIndexes;
+
+        private SelectedColumns(Map<Integer, Integer> mapping) {
+            sourceIndexes = mapping.keySet().stream()
+                    .mapToInt(Integer::intValue)
+                    .sorted()
+                    .toArray();
+            targetIndexes = new Integer[sourceIndexes.length];
+            for (int i = 0; i < sourceIndexes.length; i++) {
+                targetIndexes[i] = mapping.get(sourceIndexes[i]);
+            }
+        }
+    }
+
+    /**
      * Processes a single CSV record and maps its content to a structured format for further analysis.
      *
      * @param record   The CSV record to be processed.
      * @param rowIndex The index of the current row being processed.
      *                 This method performs the following steps:
      *                 1. Initializes a `LinkedHashMap` to store cell data, ensuring the order of columns is preserved.
-     *                 2. Iterates through each cell in the CSV record using an iterator.
-     *                 3. For each cell, creates a `ReadCellData` object and sets its metadata (row index, column index, type, and value).
-     *                 - If the cell is not blank, it is treated as a string and optionally trimmed based on the `autoTrim` configuration.
+     *                 2. Visits selected source columns directly when a mapping is available, or resolves each column in order.
+     *                 3. Calls {@code readCell} for each included field to set its row index, mapped column index, type, and value.
+     *                 - If the cell is not blank, {@code autoStrip} takes precedence over {@code autoTrim}.
      *                 - If the cell is blank, it is marked as empty.
      *                 4. Adds the processed cell data to the `cellMap`.
      *                 5. Determines the row type: if the `cellMap` is empty, the row is marked as `EMPTY`; otherwise, it is marked as `DATA`.
      *                 6. Creates a `ReadRowHolder` object with the row's metadata and cell map, and stores it in the context.
      *                 7. Updates the context's sheet holder with the cell map and row index.
      *                 8. Notifies the analysis event processor that the row processing has ended.
+     * @param selected Precomputed source and target column pairs, or {@code null} for a sequential scan.
      */
-    private void dealRecord(CSVRecord record, int rowIndex) {
+    private void dealRecord(CSVRecord record, int rowIndex, SelectedColumns selected) {
         Map<Integer, Cell> cellMap = new LinkedHashMap<>();
-        Iterator<String> cellIterator = record.iterator();
-        int columnIndex = 0;
         Boolean autoTrim =
                 csvReadContext.currentReadHolder().globalConfiguration().getAutoTrim();
         Boolean autoStrip =
                 csvReadContext.currentReadHolder().globalConfiguration().getAutoStrip();
 
-        while (cellIterator.hasNext()) {
-            String cellString = cellIterator.next();
-            int currentColumnIndex = columnIndex++;
-
-            Integer targetColumnIndex = csvReadContext.readSheetHolder().determineTargetColumnIndex(currentColumnIndex);
-            if (targetColumnIndex == null) {
-                continue;
-            }
-
-            ReadCellData<String> readCellData = new ReadCellData<>();
-            readCellData.setRowIndex(rowIndex);
-
-            readCellData.setColumnIndex(targetColumnIndex);
-
-            if (StringUtils.isNotBlank(cellString)) {
-                readCellData.setType(CellDataTypeEnum.STRING);
-                if (autoStrip) {
-                    readCellData.setStringValue(StringUtils.strip(cellString));
-                } else if (autoTrim) {
-                    readCellData.setStringValue(cellString.trim());
-                } else {
-                    readCellData.setStringValue(cellString);
+        if (selected == null) {
+            for (int source = 0; source < record.size(); source++) {
+                Integer target = csvReadContext.readSheetHolder().determineTargetColumnIndex(source);
+                if (target != null) {
+                    cellMap.put(target, readCell(record.get(source), rowIndex, target, autoTrim, autoStrip));
                 }
-            } else {
-                readCellData.setType(CellDataTypeEnum.EMPTY);
             }
-
-            cellMap.put(targetColumnIndex, readCellData);
+        } else {
+            for (int i = 0; i < selected.sourceIndexes.length; i++) {
+                int source = selected.sourceIndexes[i];
+                if (source < 0) {
+                    continue;
+                }
+                if (source >= record.size()) {
+                    break;
+                }
+                Integer target = selected.targetIndexes[i];
+                cellMap.put(target, readCell(record.get(source), rowIndex, target, autoTrim, autoStrip));
+            }
         }
 
         RowTypeEnum rowType = MapUtils.isEmpty(cellMap) ? RowTypeEnum.EMPTY : RowTypeEnum.DATA;
@@ -262,6 +282,38 @@ public class CsvExcelReadExecutor implements ExcelReadExecutor {
         csvReadContext.csvReadSheetHolder().setCellMap(cellMap);
         csvReadContext.csvReadSheetHolder().setRowIndex(rowIndex);
         csvReadContext.analysisEventProcessor().endRow(csvReadContext);
+    }
+
+    /**
+     * Converts a field at its mapped coordinates. Both read paths treat blank fields as empty
+     * and give stripping precedence over trimming for nonblank values.
+     *
+     * @param cellString field value returned by the CSV parser
+     * @param rowIndex zero-based record index
+     * @param targetColumnIndex zero-based column index after mapping
+     * @param autoTrim whether to apply {@link String#trim()} when stripping is disabled
+     * @param autoStrip whether to apply {@link StringUtils#strip(String)}
+     * @return the cell with its target coordinates and value type
+     */
+    private static ReadCellData<String> readCell(
+            String cellString, int rowIndex, Integer targetColumnIndex, boolean autoTrim, boolean autoStrip) {
+        ReadCellData<String> readCellData = new ReadCellData<>();
+        readCellData.setRowIndex(rowIndex);
+        readCellData.setColumnIndex(targetColumnIndex);
+
+        if (StringUtils.isNotBlank(cellString)) {
+            readCellData.setType(CellDataTypeEnum.STRING);
+            if (autoStrip) {
+                readCellData.setStringValue(StringUtils.strip(cellString));
+            } else if (autoTrim) {
+                readCellData.setStringValue(cellString.trim());
+            } else {
+                readCellData.setStringValue(cellString);
+            }
+        } else {
+            readCellData.setType(CellDataTypeEnum.EMPTY);
+        }
+        return readCellData;
     }
 
     /**

@@ -114,6 +114,15 @@ public class ExcelWriteAddExecutor extends AbstractExcelWriteExecutor {
         if (oneRowData.isEmpty()) {
             return;
         }
+        WriteHolder currentWriteHolder = writeContext.currentWriteHolder();
+        boolean hasColumnIndexFilter =
+                currentWriteHolder.includeColumnIndexes() != null || currentWriteHolder.excludeColumnIndexes() != null;
+        if (hasColumnIndexFilter
+                && !HeadKindEnum.CLASS.equals(
+                        currentWriteHolder.excelWriteHeadProperty().getHeadKind())) {
+            addFilteredBasicTypeToExcel(oneRowData, row, rowIndex, relativeRowIndex);
+            return;
+        }
         Map<Integer, Head> headMap =
                 writeContext.currentWriteHolder().excelWriteHeadProperty().getHeadMap();
         int dataIndex = 0;
@@ -137,6 +146,40 @@ public class ExcelWriteAddExecutor extends AbstractExcelWriteExecutor {
         int size = oneRowData.size() - dataIndex;
         for (int i = 0; i < size; i++) {
             doAddBasicTypeToExcel(oneRowData, null, row, rowIndex, relativeRowIndex, dataIndex++, maxCellIndex++);
+        }
+    }
+
+    /**
+     * Writes a List/Map row when include/excludeColumnIndexes is set. The head has already been
+     * filtered and compacted, so each retained head column takes the value at its original index
+     * and dropped columns are not written at all; leftover data is never appended after the head.
+     * Without a head, the data itself is filtered by original index and written compacted.
+     */
+    private void addFilteredBasicTypeToExcel(RowData oneRowData, Row row, int rowIndex, int relativeRowIndex) {
+        WriteHolder currentWriteHolder = writeContext.currentWriteHolder();
+        Map<Integer, Head> headMap = currentWriteHolder.excelWriteHeadProperty().getHeadMap();
+        if (HeadKindEnum.STRING.equals(
+                currentWriteHolder.excelWriteHeadProperty().getHeadKind())) {
+            Map<Integer, Integer> headColumnIndexes =
+                    currentWriteHolder.excelWriteHeadProperty().getHeadColumnIndexes();
+            for (Map.Entry<Integer, Head> entry : headMap.entrySet()) {
+                int columnIndex = entry.getKey();
+                Integer originalIndex = headColumnIndexes.get(columnIndex);
+                int dataIndex = originalIndex == null ? columnIndex : originalIndex;
+                if (!oneRowData.containsIndex(dataIndex)) {
+                    continue;
+                }
+                doAddBasicTypeToExcel(
+                        oneRowData, entry.getValue(), row, rowIndex, relativeRowIndex, dataIndex, columnIndex);
+            }
+            return;
+        }
+        int columnIndex = 0;
+        for (Integer dataIndex : oneRowData.indexes()) {
+            if (currentWriteHolder.ignore(null, dataIndex)) {
+                continue;
+            }
+            doAddBasicTypeToExcel(oneRowData, null, row, rowIndex, relativeRowIndex, dataIndex, columnIndex++);
         }
     }
 

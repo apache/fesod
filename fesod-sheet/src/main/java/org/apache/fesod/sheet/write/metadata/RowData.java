@@ -25,6 +25,10 @@
 
 package org.apache.fesod.sheet.write.metadata;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
 /**
  * A row of data.
  *
@@ -56,4 +60,28 @@ public interface RowData {
      * @return <code>true</code> if this collection contains no elements
      */
     boolean isEmpty();
+
+    /**
+     * Returns <code>true</code> if this row holds a value (possibly <code>null</code>) for the
+     * given original column index. Map rows may hold sparse indexes beyond {@link #size()}.
+     *
+     * @param index original column index
+     * @return <code>true</code> if a value is present for the index
+     */
+    default boolean containsIndex(int index) {
+        return index >= 0 && index < size();
+    }
+
+    /**
+     * The original column indexes present in this row, in ascending order.
+     *
+     * @return present column indexes
+     */
+    default Collection<Integer> indexes() {
+        List<Integer> indexes = new ArrayList<>(size());
+        for (int i = 0; i < size(); i++) {
+            indexes.add(i);
+        }
+        return indexes;
+    }
 }

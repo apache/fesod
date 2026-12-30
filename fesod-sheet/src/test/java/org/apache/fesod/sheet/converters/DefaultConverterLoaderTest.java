@@ -19,6 +19,7 @@
 
 package org.apache.fesod.sheet.converters;
 
+import java.net.URI;
 import java.sql.Time;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -38,6 +39,7 @@ import org.apache.fesod.sheet.converters.sqltime.SqlTimeStringConverter;
 import org.apache.fesod.sheet.converters.timestamp.TimestampDateConverter;
 import org.apache.fesod.sheet.converters.timestamp.TimestampNumberConverter;
 import org.apache.fesod.sheet.converters.timestamp.TimestampStringConverter;
+import org.apache.fesod.sheet.converters.uri.URIStringConverter;
 import org.apache.fesod.sheet.converters.uuid.UUIDStringConverter;
 import org.apache.fesod.sheet.enums.CellDataTypeEnum;
 import org.junit.jupiter.api.Assertions;
@@ -123,6 +125,20 @@ public class DefaultConverterLoaderTest {
         Assertions.assertInstanceOf(
                 UUIDStringConverter.class,
                 writeConverter.get(ConverterKeyBuild.buildKey(UUID.class, CellDataTypeEnum.STRING)));
+    }
+
+    @Test
+    void loadConvertersRegistersURIFamily() {
+        Assertions.assertInstanceOf(
+                URIStringConverter.class,
+                DefaultConverterLoader.loadDefaultReadConverter()
+                        .get(ConverterKeyBuild.buildKey(URI.class, CellDataTypeEnum.STRING)));
+        Map<ConverterKey, Converter<?>> writeConverter = DefaultConverterLoader.loadDefaultWriteConverter();
+        Assertions.assertInstanceOf(
+                URIStringConverter.class, writeConverter.get(ConverterKeyBuild.buildKey(URI.class)));
+        Assertions.assertInstanceOf(
+                URIStringConverter.class,
+                writeConverter.get(ConverterKeyBuild.buildKey(URI.class, CellDataTypeEnum.STRING)));
     }
 
     @Test

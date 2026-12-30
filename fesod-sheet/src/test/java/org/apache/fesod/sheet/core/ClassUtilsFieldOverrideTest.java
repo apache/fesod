@@ -398,62 +398,66 @@ public class ClassUtilsFieldOverrideTest extends AbstractExcelTest {
         // effect/be inherited.
         FesodSheet.write(file).head(Child.class).sheet().doWrite(Child.data());
 
+        // Columns follow the order in which the fields are reported by reflection, which the JVM does not
+        // guarantee, so look each column up by its header (the field name) instead of a fixed position
+        List<String> header = extractExcelHeader().apply(file.toPath());
+
         try (ExcelAssertions ea = ExcelAssertions.assertThat(file)) {
             ea.sheet(0)
                     .row(1)
-                    // col 0 = childDate: subclass shadows parent, no @DateTimeFormat inherited
-                    .cell(0)
+                    // childDate: subclass shadows parent, no @DateTimeFormat inherited
+                    .cell(column(header, "childDate"))
                     .hasDataFormatString(DateUtils.defaultDateFormat)
                     .and()
-                    // col 1 = childDoubleValue: subclass shadows parent, no @NumberFormat inherited
-                    .cell(1)
+                    // childDoubleValue: subclass shadows parent, no @NumberFormat inherited
+                    .cell(column(header, "childDoubleValue"))
                     .satisfies(cell -> {
                         String formatCellValue = formatter.formatCellValue(cell);
                         Assertions.assertEquals("0.5", formatCellValue);
                     })
                     .and()
-                    // col 2 = childString1: subclass shadows parent, no @ContentStyle inherited
-                    .cell(2)
+                    // childString1: subclass shadows parent, no @ContentStyle inherited
+                    .cell(column(header, "childString1"))
                     .satisfies(cell -> {
                         Assertions.assertEquals("childString1", cell.getStringCellValue());
                         Assertions.assertNotEquals(
                                 HorizontalAlignment.CENTER, cell.getCellStyle().getAlignment());
                     })
                     .and()
-                    // col 3 = childString2: subclass shadows parent, no @ContentFontStyle inherited
-                    .cell(3)
+                    // childString2: subclass shadows parent, no @ContentFontStyle inherited
+                    .cell(column(header, "childString2"))
                     .satisfies(cell -> Assertions.assertEquals("childString2", cell.getStringCellValue()))
                     .and()
-                    // col 4 = childString3: subclass shadows parent, no converter inherited
-                    .cell(4)
+                    // childString3: subclass shadows parent, no converter inherited
+                    .cell(column(header, "childString3"))
                     .satisfies(cell -> Assertions.assertEquals("childString3", cell.getStringCellValue()))
                     .and()
-                    // col 5 = date: parent field retains @DateTimeFormat("yyyy")
-                    .cell(5)
+                    // date: parent field retains @DateTimeFormat("yyyy")
+                    .cell(column(header, "date"))
                     .hasDataFormatString("yyyy")
                     .and()
-                    // col 6 = doubleValue: parent field retains @NumberFormat("#.##%")
-                    .cell(6)
+                    // doubleValue: parent field retains @NumberFormat("#.##%")
+                    .cell(column(header, "doubleValue"))
                     .satisfies(cell -> {
                         String formatCellValue = formatter.formatCellValue(cell);
                         Assertions.assertEquals("50%", formatCellValue);
                     })
                     .and()
-                    // col 7 = string1: parent field retains @ContentStyle(CENTER)
-                    .cell(7)
+                    // string1: parent field retains @ContentStyle(CENTER)
+                    .cell(column(header, "string1"))
                     .satisfies(cell -> {
                         Assertions.assertEquals("string1", cell.getStringCellValue());
                         Assertions.assertEquals(
                                 HorizontalAlignment.CENTER, cell.getCellStyle().getAlignment());
                     })
                     .and()
-                    // col 8 = string2: parent field retains @ContentFontStyle(fontHeightInPoints = 30)
-                    .cell(8)
+                    // string2: parent field retains @ContentFontStyle(fontHeightInPoints = 30)
+                    .cell(column(header, "string2"))
                     .satisfies(cell -> Assertions.assertEquals("string2", cell.getStringCellValue()))
                     .hasFontSize((short) 30)
                     .and()
-                    // col 9 = string3: parent field retains @ExcelProperty converter
-                    .cell(9)
+                    // string3: parent field retains @ExcelProperty converter
+                    .cell(column(header, "string3"))
                     .satisfies(cell -> Assertions.assertEquals("Parent: string3", cell.getStringCellValue()));
         }
     }
@@ -468,65 +472,75 @@ public class ClassUtilsFieldOverrideTest extends AbstractExcelTest {
         // Directly use the annotation format on subclass attributes
         FesodSheet.write(file).head(ChildWithAnnotation.class).sheet().doWrite(ChildWithAnnotation.data());
 
+        // Columns follow the order in which the fields are reported by reflection, which the JVM does not
+        // guarantee, so look each column up by its header (the field name) instead of a fixed position
+        List<String> header = extractExcelHeader().apply(file.toPath());
+
         try (ExcelAssertions ea = ExcelAssertions.assertThat(file)) {
             ea.sheet(0)
                     .row(1)
-                    // col 0 = childDate: subclass @DateTimeFormat("yyyy-MM-dd") takes precedence
-                    .cell(0)
+                    // childDate: subclass @DateTimeFormat("yyyy-MM-dd") takes precedence
+                    .cell(column(header, "childDate"))
                     .hasDataFormatString("yyyy-MM-dd")
                     .and()
-                    // col 1 = childDoubleValue: subclass @NumberFormat("#.00") takes precedence
-                    .cell(1)
+                    // childDoubleValue: subclass @NumberFormat("#.00") takes precedence
+                    .cell(column(header, "childDoubleValue"))
                     .satisfies(cell -> {
                         String formatCellValue = formatter.formatCellValue(cell);
                         Assertions.assertEquals(".50", formatCellValue);
                     })
                     .and()
-                    // col 2 = childString1: subclass @ContentStyle(LEFT) takes precedence
-                    .cell(2)
+                    // childString1: subclass @ContentStyle(LEFT) takes precedence
+                    .cell(column(header, "childString1"))
                     .satisfies(cell -> {
                         Assertions.assertEquals("childString1", cell.getStringCellValue());
                         Assertions.assertEquals(
                                 HorizontalAlignment.LEFT, cell.getCellStyle().getAlignment());
                     })
                     .and()
-                    // col 3 = childString2: subclass @ContentFontStyle(25) takes precedence
-                    .cell(3)
+                    // childString2: subclass @ContentFontStyle(25) takes precedence
+                    .cell(column(header, "childString2"))
                     .satisfies(cell -> Assertions.assertEquals("childString2", cell.getStringCellValue()))
                     .hasFontSize((short) 25)
                     .and()
-                    // col 4 = childString3: subclass @ExcelProperty converter takes precedence
-                    .cell(4)
+                    // childString3: subclass @ExcelProperty converter takes precedence
+                    .cell(column(header, "childString3"))
                     .satisfies(cell -> Assertions.assertEquals("Child: childString3", cell.getStringCellValue()))
                     .and()
-                    // col 5 = date: parent @DateTimeFormat("yyyy") retained
-                    .cell(5)
+                    // date: parent @DateTimeFormat("yyyy") retained
+                    .cell(column(header, "date"))
                     .hasDataFormatString("yyyy")
                     .and()
-                    // col 6 = doubleValue: parent @NumberFormat("#.##%") retained
-                    .cell(6)
+                    // doubleValue: parent @NumberFormat("#.##%") retained
+                    .cell(column(header, "doubleValue"))
                     .satisfies(cell -> {
                         String formatCellValue = formatter.formatCellValue(cell);
                         Assertions.assertEquals("50%", formatCellValue);
                     })
                     .and()
-                    // col 7 = string1: parent field retains @ContentStyle(CENTER)
-                    .cell(7)
+                    // string1: parent field retains @ContentStyle(CENTER)
+                    .cell(column(header, "string1"))
                     .satisfies(cell -> {
                         Assertions.assertEquals("string1", cell.getStringCellValue());
                         Assertions.assertEquals(
                                 HorizontalAlignment.CENTER, cell.getCellStyle().getAlignment());
                     })
                     .and()
-                    // col 8 = string2: parent field retains @ContentFontStyle(fontHeightInPoints = 30)
-                    .cell(8)
+                    // string2: parent field retains @ContentFontStyle(fontHeightInPoints = 30)
+                    .cell(column(header, "string2"))
                     .satisfies(cell -> Assertions.assertEquals("string2", cell.getStringCellValue()))
                     .hasFontSize((short) 30)
                     .and()
-                    // col 9 = string3: parent field retains @ExcelProperty converter
-                    .cell(9)
+                    // string3: parent field retains @ExcelProperty converter
+                    .cell(column(header, "string3"))
                     .satisfies(cell -> Assertions.assertEquals("Parent: string3", cell.getStringCellValue()));
         }
+    }
+
+    private static int column(List<String> header, String name) {
+        int index = header.indexOf(name);
+        Assertions.assertTrue(index >= 0, () -> "no column with header " + name + " in " + header);
+        return index;
     }
 
     private static Function<Path, List<String>> extractExcelHeader() {

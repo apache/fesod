@@ -24,10 +24,12 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.MonthDay;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.apache.fesod.sheet.converters.ConverterKeyBuild.ConverterKey;
 import org.apache.fesod.sheet.converters.instant.InstantStringConverter;
+import org.apache.fesod.sheet.converters.locale.LocaleStringConverter;
 import org.apache.fesod.sheet.converters.localtime.LocalTimeDateConverter;
 import org.apache.fesod.sheet.converters.localtime.LocalTimeNumberConverter;
 import org.apache.fesod.sheet.converters.localtime.LocalTimeStringConverter;
@@ -123,6 +125,20 @@ public class DefaultConverterLoaderTest {
         Assertions.assertInstanceOf(
                 UUIDStringConverter.class,
                 writeConverter.get(ConverterKeyBuild.buildKey(UUID.class, CellDataTypeEnum.STRING)));
+    }
+
+    @Test
+    void loadConvertersRegistersLocaleStringConverter() {
+        Assertions.assertInstanceOf(
+                LocaleStringConverter.class,
+                DefaultConverterLoader.loadDefaultReadConverter()
+                        .get(ConverterKeyBuild.buildKey(Locale.class, CellDataTypeEnum.STRING)));
+        Map<ConverterKey, Converter<?>> writeConverter = DefaultConverterLoader.loadDefaultWriteConverter();
+        Assertions.assertInstanceOf(
+                LocaleStringConverter.class, writeConverter.get(ConverterKeyBuild.buildKey(Locale.class)));
+        Assertions.assertInstanceOf(
+                LocaleStringConverter.class,
+                writeConverter.get(ConverterKeyBuild.buildKey(Locale.class, CellDataTypeEnum.STRING)));
     }
 
     @Test

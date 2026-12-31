@@ -66,6 +66,7 @@ import org.apache.fesod.sheet.converters.localdate.LocalDateStringConverter;
 import org.apache.fesod.sheet.converters.localdatetime.LocalDateTimeDateConverter;
 import org.apache.fesod.sheet.converters.localdatetime.LocalDateTimeNumberConverter;
 import org.apache.fesod.sheet.converters.localdatetime.LocalDateTimeStringConverter;
+import org.apache.fesod.sheet.converters.locale.LocaleStringConverter;
 import org.apache.fesod.sheet.converters.localtime.LocalTimeDateConverter;
 import org.apache.fesod.sheet.converters.localtime.LocalTimeNumberConverter;
 import org.apache.fesod.sheet.converters.localtime.LocalTimeStringConverter;
@@ -175,6 +176,8 @@ public class DefaultConverterLoader {
 
         putAllConverter(new UUIDStringConverter());
 
+        putAllConverter(new LocaleStringConverter());
+
         putAllConverter(new YearStringConverter());
         allConverter = Collections.unmodifiableMap(allConverter);
     }
@@ -208,6 +211,7 @@ public class DefaultConverterLoader {
         putWriteConverter(new BoxingByteArrayImageConverter());
         putWriteConverter(new UrlImageConverter());
         putWriteConverter(new UUIDStringConverter());
+        putWriteConverter(new LocaleStringConverter());
 
         // In some cases, it must be converted to string
         putWriteStringConverter(new BigDecimalStringConverter());
@@ -231,6 +235,7 @@ public class DefaultConverterLoader {
         putWriteStringConverter(new ShortStringConverter());
         putWriteStringConverter(new StringStringConverter());
         putWriteStringConverter(new UUIDStringConverter());
+        putWriteStringConverter(new LocaleStringConverter());
         putWriteStringConverter(new YearStringConverter());
         defaultWriteConverter = Collections.unmodifiableMap(defaultWriteConverter);
     }

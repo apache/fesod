@@ -26,7 +26,9 @@
 package org.apache.fesod.sheet.read.metadata.holder.xlsx;
 
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.LinkedList;
+import java.util.Map;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
@@ -61,6 +63,18 @@ public class XlsxReadSheetHolder extends ReadSheetHolder {
      */
     private StringBuilder tempFormula;
     /**
+     * Formula type of the current label. {@code shared} marks a shared formula.
+     */
+    private String tempFormulaType;
+    /**
+     * Shared formula index of the current label.
+     */
+    private Integer tempFormulaSharedIndex;
+    /**
+     * Master shared formulas of the current sheet, keyed by their shared formula index.
+     */
+    private Map<Integer, SharedFormulaInfo> sharedFormulaMap = new HashMap<>();
+    /**
      * excel Relationship
      */
     private PackageRelationshipCollection packageRelationshipCollection;
@@ -71,5 +85,32 @@ public class XlsxReadSheetHolder extends ReadSheetHolder {
         packageRelationshipCollection = ((XlsxReadWorkbookHolder) readWorkbookHolder)
                 .getPackageRelationshipCollectionMap()
                 .get(readSheet.getSheetNo());
+    }
+
+    /**
+     * Master cell of a shared formula group: the formula text as written and the cell it belongs to.
+     */
+    public static class SharedFormulaInfo {
+        private final String formulaValue;
+        private final int rowIndex;
+        private final int columnIndex;
+
+        public SharedFormulaInfo(String formulaValue, int rowIndex, int columnIndex) {
+            this.formulaValue = formulaValue;
+            this.rowIndex = rowIndex;
+            this.columnIndex = columnIndex;
+        }
+
+        public String getFormulaValue() {
+            return formulaValue;
+        }
+
+        public int getRowIndex() {
+            return rowIndex;
+        }
+
+        public int getColumnIndex() {
+            return columnIndex;
+        }
     }
 }

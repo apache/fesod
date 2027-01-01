@@ -76,6 +76,7 @@ import org.apache.fesod.sheet.converters.monthday.MonthDayStringConverter;
 import org.apache.fesod.sheet.converters.offsetdatetime.OffsetDateTimeDateConverter;
 import org.apache.fesod.sheet.converters.offsetdatetime.OffsetDateTimeNumberConverter;
 import org.apache.fesod.sheet.converters.offsetdatetime.OffsetDateTimeStringConverter;
+import org.apache.fesod.sheet.converters.path.PathStringConverter;
 import org.apache.fesod.sheet.converters.shortconverter.ShortBooleanConverter;
 import org.apache.fesod.sheet.converters.shortconverter.ShortNumberConverter;
 import org.apache.fesod.sheet.converters.shortconverter.ShortStringConverter;
@@ -173,6 +174,7 @@ public class DefaultConverterLoader {
         putAllConverter(new StringStringConverter());
         putAllConverter(new StringErrorConverter());
 
+        putAllConverter(new PathStringConverter());
         putAllConverter(new UUIDStringConverter());
 
         putAllConverter(new YearStringConverter());
@@ -207,6 +209,7 @@ public class DefaultConverterLoader {
         putWriteConverter(new ByteArrayImageConverter());
         putWriteConverter(new BoxingByteArrayImageConverter());
         putWriteConverter(new UrlImageConverter());
+        putWriteConverter(new PathStringConverter());
         putWriteConverter(new UUIDStringConverter());
 
         // In some cases, it must be converted to string
@@ -230,6 +233,7 @@ public class DefaultConverterLoader {
         putWriteStringConverter(new LongStringConverter());
         putWriteStringConverter(new ShortStringConverter());
         putWriteStringConverter(new StringStringConverter());
+        putWriteStringConverter(new PathStringConverter());
         putWriteStringConverter(new UUIDStringConverter());
         putWriteStringConverter(new YearStringConverter());
         defaultWriteConverter = Collections.unmodifiableMap(defaultWriteConverter);

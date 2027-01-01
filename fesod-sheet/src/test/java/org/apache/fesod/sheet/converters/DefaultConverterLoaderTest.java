@@ -19,6 +19,7 @@
 
 package org.apache.fesod.sheet.converters;
 
+import java.nio.file.Path;
 import java.sql.Time;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -32,6 +33,7 @@ import org.apache.fesod.sheet.converters.localtime.LocalTimeDateConverter;
 import org.apache.fesod.sheet.converters.localtime.LocalTimeNumberConverter;
 import org.apache.fesod.sheet.converters.localtime.LocalTimeStringConverter;
 import org.apache.fesod.sheet.converters.monthday.MonthDayStringConverter;
+import org.apache.fesod.sheet.converters.path.PathStringConverter;
 import org.apache.fesod.sheet.converters.sqltime.SqlTimeDateConverter;
 import org.apache.fesod.sheet.converters.sqltime.SqlTimeNumberConverter;
 import org.apache.fesod.sheet.converters.sqltime.SqlTimeStringConverter;
@@ -123,6 +125,20 @@ public class DefaultConverterLoaderTest {
         Assertions.assertInstanceOf(
                 UUIDStringConverter.class,
                 writeConverter.get(ConverterKeyBuild.buildKey(UUID.class, CellDataTypeEnum.STRING)));
+    }
+
+    @Test
+    void loadConvertersRegistersPathFamily() {
+        Assertions.assertInstanceOf(
+                PathStringConverter.class,
+                DefaultConverterLoader.loadDefaultReadConverter()
+                        .get(ConverterKeyBuild.buildKey(Path.class, CellDataTypeEnum.STRING)));
+        Map<ConverterKey, Converter<?>> writeConverter = DefaultConverterLoader.loadDefaultWriteConverter();
+        Assertions.assertInstanceOf(
+                PathStringConverter.class, writeConverter.get(ConverterKeyBuild.buildKey(Path.class)));
+        Assertions.assertInstanceOf(
+                PathStringConverter.class,
+                writeConverter.get(ConverterKeyBuild.buildKey(Path.class, CellDataTypeEnum.STRING)));
     }
 
     @Test

@@ -444,6 +444,13 @@ This section lists the converters provided in the project.
 <td>&#x2705; Read<br />&#x2705; Write</td>
 <td>&#x1f7e1; NEXT</td>
 </tr>
+<tr>
+<td>Path</td>
+<td>STRING</td>
+<td>PathStringConverter</td>
+<td>&#x2705; Read<br />&#x2705; Write</td>
+<td>&#x1f7e1; NEXT</td>
+</tr>
 </tbody>
 </table>
 </div>
